@@ -3,11 +3,13 @@ using System.IO;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Ourogen.Templates.Diagnostics;
+using Ourogen.Templates.Diagnostics.Handlers;
 using Ourogen.Templates.Exceptions;
 using Ourogen.Templates.Semantics;
 using Ourogen.Templates.Syntax;
 using Ourogen.Templates.Syntax.Nodes;
 using Ourogen.Templates.Templating;
+using Ourogen.Templates.Templating.Renderers;
 
 namespace Ourogen.Templates
 {

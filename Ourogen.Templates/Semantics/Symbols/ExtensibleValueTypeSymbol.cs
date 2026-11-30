@@ -1,8 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Ourogen.Templates.Syntax.Nodes;
 
-namespace Ourogen.Templates.Semantics
+namespace Ourogen.Templates.Semantics.Symbols
 {
     internal class ExtensibleValueTypeSymbol : ValueTypeSymbol
     {

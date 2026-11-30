@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using Microsoft.CodeAnalysis.Text;
 
-namespace Ourogen.Templates.Diagnostics
+namespace Ourogen.Templates.Diagnostics.Handlers
 {
     internal class GeneratorDiagnosticHandler : IDiagnosticHandler
     {

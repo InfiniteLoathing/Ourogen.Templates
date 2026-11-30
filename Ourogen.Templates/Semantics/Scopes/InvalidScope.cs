@@ -1,10 +1,10 @@
 ﻿using Ourogen.Templates.Syntax.Nodes;
 
-namespace Ourogen.Templates.Semantics
+namespace Ourogen.Templates.Semantics.Scopes
 {
     internal class InvalidScope : ISemanticScope
     {
-        public static InvalidScope Instance = new InvalidScope();
+        public static readonly InvalidScope Instance = new InvalidScope();
 
         private InvalidScope()
         {

@@ -1,7 +1,7 @@
 ﻿using System.CodeDom.Compiler;
 using System.IO;
 
-namespace Ourogen.Templates.Templating
+namespace Ourogen.Templates.Templating.Renderers
 {
     internal static class TemplateValuesRenderer
     {

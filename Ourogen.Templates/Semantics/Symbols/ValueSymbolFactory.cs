@@ -1,6 +1,6 @@
 ﻿using Ourogen.Templates.Syntax.Nodes;
 
-namespace Ourogen.Templates.Semantics
+namespace Ourogen.Templates.Semantics.Symbols
 {
     internal static class ValueSymbolFactory
     {

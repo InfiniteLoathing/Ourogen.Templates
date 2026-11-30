@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Ourogen.Templates.Diagnostics;
+using Ourogen.Templates.Diagnostics.Handlers;
 using Ourogen.Templates.Exceptions;
 using Ourogen.Templates.Syntax;
 

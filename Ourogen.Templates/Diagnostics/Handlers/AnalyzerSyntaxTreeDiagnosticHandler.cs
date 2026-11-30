@@ -4,7 +4,7 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
-namespace Ourogen.Templates.Diagnostics
+namespace Ourogen.Templates.Diagnostics.Handlers
 {
     internal class AnalyzerSyntaxTreeDiagnosticHandler : IDiagnosticHandler
     {

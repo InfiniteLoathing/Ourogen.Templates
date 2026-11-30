@@ -2,6 +2,7 @@
 using System.Collections.Immutable;
 using System.Linq;
 using Ourogen.Templates.Semantics;
+using Ourogen.Templates.Semantics.Symbols;
 
 namespace Ourogen.Templates.Templating
 {

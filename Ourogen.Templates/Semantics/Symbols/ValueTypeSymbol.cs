@@ -1,10 +1,8 @@
 ﻿using System;
-using System.Collections.Generic;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Ourogen.Templates.Exceptions;
 using Ourogen.Templates.Syntax.Nodes;
 
-namespace Ourogen.Templates.Semantics
+namespace Ourogen.Templates.Semantics.Symbols
 {
     // current: move from base class to interface and rename this to primitive
     internal class ValueTypeSymbol

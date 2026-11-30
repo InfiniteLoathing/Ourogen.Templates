@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using Ourogen.Templates.Diagnostics;
+using Ourogen.Templates.Diagnostics.Handlers;
 using Ourogen.Templates.Exceptions;
 using Ourogen.Templates.Syntax.Nodes;
 

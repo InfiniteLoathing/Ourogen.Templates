@@ -2,8 +2,11 @@
 using System.Linq;
 using System.Threading;
 using Ourogen.Templates.Diagnostics;
+using Ourogen.Templates.Diagnostics.Handlers;
 using Ourogen.Templates.Exceptions;
 using Ourogen.Templates.Extensions;
+using Ourogen.Templates.Semantics.Scopes;
+using Ourogen.Templates.Semantics.Symbols;
 using Ourogen.Templates.Syntax;
 using Ourogen.Templates.Syntax.Nodes;
 

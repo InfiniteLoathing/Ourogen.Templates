@@ -1,4 +1,4 @@
-﻿namespace Ourogen.Templates.Semantics
+﻿namespace Ourogen.Templates.Semantics.Symbols
 {
     // current: finalize names
     internal class ValuePropertySymbol : ITemplateValue
