@@ -1,4 +1,5 @@
-﻿namespace Ourogen.Templates.Sample
+﻿#if RENDER_TEMPLATES
+namespace Ourogen.Templates.Sample
 {
     internal class ExampleTemplateValues : ExampleTemplateRenderer.ITemplateValues
     {
@@ -18,3 +19,4 @@
         public string[] ForEachTexts { get; }
     }
 }
+#endif

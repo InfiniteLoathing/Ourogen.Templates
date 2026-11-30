@@ -8,12 +8,12 @@ namespace Ourogen.Templates.Diagnostics
     {
         private readonly string _directiveName;
 
-        private readonly IValueDefinition _valueDefinition;
+        private readonly ITemplateValue _templateValue;
         
-        public InvalidArgumentDiagnostic(string directiveName, IValueDefinition valueDefinition)
+        public InvalidArgumentDiagnostic(string directiveName, ITemplateValue templateValue)
         {
             _directiveName = directiveName;
-            _valueDefinition = valueDefinition;
+            _templateValue = templateValue;
         }
 
         public Diagnostic CreateDiagnostic(Location location, IEnumerable<Location> additionalLocations = null) =>
@@ -22,6 +22,6 @@ namespace Ourogen.Templates.Diagnostics
                 location: location,
                 additionalLocations: additionalLocations,
                 _directiveName,
-                _valueDefinition.ToDiagnosticTypeName());
+                _templateValue.ToDiagnosticTypeName());
     }
 }

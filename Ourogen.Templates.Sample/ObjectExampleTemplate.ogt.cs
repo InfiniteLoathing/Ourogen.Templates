@@ -4,6 +4,9 @@ namespace Ourogen.Templates.Sample
 {
     internal class ObjectExampleTemplate
     {
+        #region @replace #NestOne.#NestTwo.#NestThree.NestValue
+        //NestValue
+        #endregion
         
         #region @remove
         public void Remove()
@@ -26,7 +29,7 @@ namespace Ourogen.Templates.Sample
         }
         #endregion
 
-        #region @if not #Object.?True
+        #region @if not #Object.#OtherObject.?True
         public bool NotTrue()
         {
             return true;

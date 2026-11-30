@@ -1,5 +1,5 @@
 ﻿<Project>
-    <ItemGroup Condition="'$(CompileExports)' != 'true'">
+    <ItemGroup Condition="'$(CompileTemplates)' != 'true'">
         <AdditionalFiles Include="**\*.ogt.cs" />
         <Compile Remove="**\*.ogt.cs" />
         <None Include="**\*.ogt.cs" />

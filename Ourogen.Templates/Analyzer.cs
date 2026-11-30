@@ -23,7 +23,7 @@ namespace Ourogen.Templates
 
         private static void AnalyzeSyntaxTree(SyntaxTreeAnalysisContext context)
         {
-            if (!TemplateChecker.IsTemplate(context.Tree))
+            if (!TemplateHelper.IsTemplate(context.Tree))
             {
                 return;
             }
@@ -32,11 +32,12 @@ namespace Ourogen.Templates
             {
                 return;
             }
-
-            var visitor = new AnalyzerTemplateWalker(context);
-
+            
             try
             {
+                // current: output to shared function between compile/additional file or even between analyzer/generator
+                var diagnosticHandler = new AnalyzerSyntaxTreeDiagnosticHandler(context.Tree, context.ReportDiagnostic);
+                var visitor = new TemplateSyntaxTreeBuilder(diagnosticHandler, context.CancellationToken);
                 visitor.Visit(root);
             }
             catch (InvalidTemplateException)
@@ -46,7 +47,7 @@ namespace Ourogen.Templates
 
         private static void AnalyzeTemplate(AdditionalFileAnalysisContext context)
         {
-            if (!TemplateChecker.IsTemplate(context.AdditionalFile))
+            if (!TemplateHelper.IsTemplate(context.AdditionalFile))
             {
                 return;
             }
@@ -70,10 +71,16 @@ namespace Ourogen.Templates
                 return;
             }
 
-            var visitor = new AnalyzerTemplateWalker(context);
-
+            var diagnosticHandler = new AnalyzerAdditionalFileDiagnosticHandler(
+                context.AdditionalFile.Path,
+                sourceText,
+                context.ReportDiagnostic);
+            
+            
             try
             {
+                // current: output to shared function between compile/additional file or even between analyzer/generator
+                var visitor = new TemplateSyntaxTreeBuilder(diagnosticHandler, context.CancellationToken);
                 visitor.Visit(root);
             }
             catch (InvalidTemplateException)
