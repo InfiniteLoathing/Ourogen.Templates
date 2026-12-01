@@ -1,12 +1,16 @@
 ﻿using Ourogen.Templates.Semantics.Symbols;
 
-namespace Ourogen.Templates.Templating.Components
+namespace Ourogen.Templates.Rendering.Components
 {
     internal class ObjectPropertySubcomponent
     {
         public static ObjectPropertySubcomponent Create(ValuePropertySymbol propertySymbol)
         {
-            return new ObjectPropertySubcomponent(propertySymbol.TypeSymbol.ToCSharpTypeName(), propertySymbol.Name);
+            return new ObjectPropertySubcomponent(
+                propertySymbol.IsArray
+                    ? $"{propertySymbol.TypeSymbol.ToCSharpTypeName()}[]"
+                    : propertySymbol.TypeSymbol.ToCSharpTypeName(),
+                propertySymbol.Name);
         }
         
         public ObjectPropertySubcomponent(string typeName, string name)

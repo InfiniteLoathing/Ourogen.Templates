@@ -3,7 +3,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using Ourogen.Templates.Semantics.Symbols;
 
-namespace Ourogen.Templates.Templating.Components
+namespace Ourogen.Templates.Rendering.Components
 {
     internal class ObjectDefinitionComponent : ITemplateComponent
     {
@@ -44,7 +44,8 @@ namespace Ourogen.Templates.Templating.Components
 
             foreach (var property in this.Properties)
             {
-                indentedTextWriter.WriteLine($"{property.TypeName} {property.Name} {{ get; }}");
+                indentedTextWriter.WriteLine(
+                    $"public abstract {property.TypeName} {property.Name} {{ get; }}");
             }
 
             foreach (var childObject in this.ChildObjects)

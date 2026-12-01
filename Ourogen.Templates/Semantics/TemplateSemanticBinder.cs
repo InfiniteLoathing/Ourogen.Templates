@@ -41,7 +41,7 @@ namespace Ourogen.Templates.Semantics
                     name: SemanticConstants.TemplateValuesName);
 
                 this.TemplateValuesSemantic = new ValueSemantic(
-                    variableName: SemanticConstants.TemplateValuesParameter,
+                    access: SemanticConstants.TemplateValuesParameter,
                     typeSymbol: this.TemplateValuesType,
                     isArray: false);
             }

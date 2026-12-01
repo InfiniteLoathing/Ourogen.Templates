@@ -1,9 +1,11 @@
 ﻿using System.Collections.Immutable;
+using System.Linq;
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
 namespace Ourogen.Templates.Syntax.Nodes
 {
-    internal class ValueSyntax : TemplateSyntax
+    internal class ValueSyntax : TemplateSyntax, ITemplateValue
     {
         public ValueSyntax(
             ImmutableArray<ValuePartSyntax> valueParts,
@@ -17,5 +19,9 @@ namespace Ourogen.Templates.Syntax.Nodes
         public ImmutableArray<ValuePartSyntax> ValueParts { get; }
         
         public QuotedStringSyntax ReplacementText { get; }
+
+        public TemplateValueType Type => this.ValueParts.Last().Type;
+
+        public bool IsArray => this.ValueParts.Last().IsArray;
     }
 }

@@ -5,7 +5,7 @@ namespace Ourogen.Templates.Sample
     internal class ExampleTemplate
     {
         //test
-        #region @remove d
+        #region @remove
         public void Remove()
         {
 
@@ -24,15 +24,15 @@ namespace Ourogen.Templates.Sample
         {
             return true;
         }
-        #endregion
         
+        #endregion
         #region @if ?False
         public bool False()
         {
             return false;
         }
-        #endregion
 
+        #endregion
         public IEnumerable<string> ForEach()
         {
             #region @foreach ForEachText in ForEachTexts[]

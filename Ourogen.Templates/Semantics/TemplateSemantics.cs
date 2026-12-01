@@ -19,7 +19,7 @@ namespace Ourogen.Templates.Semantics
         public ExtensibleValueTypeSymbol TemplateValuesSymbol { get; }
 
         public ValueSemantic TemplateValuesSemantic { get; }
-        
-        private Dictionary<ValueSyntax, ValueSemantic> ValueSemantics { get; }
+
+        public Dictionary<ValueSyntax, ValueSemantic> ValueSemantics { get; }
     }
 }

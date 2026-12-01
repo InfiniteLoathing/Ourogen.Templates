@@ -1,8 +1,8 @@
 ﻿using System.CodeDom.Compiler;
 using System.IO;
-using Ourogen.Templates.Templating.Components;
+using Ourogen.Templates.Rendering.Components;
 
-namespace Ourogen.Templates.Templating
+namespace Ourogen.Templates.Rendering
 {
     internal static class TemplateComponentRenderer
     {

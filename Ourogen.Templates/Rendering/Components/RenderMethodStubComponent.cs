@@ -1,7 +1,6 @@
-﻿using System;
-using System.CodeDom.Compiler;
+﻿using System.CodeDom.Compiler;
 
-namespace Ourogen.Templates.Templating.Components
+namespace Ourogen.Templates.Rendering.Components
 {
     internal class RenderMethodStubComponent : ITemplateComponent
     {
@@ -16,7 +15,7 @@ namespace Ourogen.Templates.Templating.Components
                 "throw new System.InvalidOperationException(\"Render method generated stub due to template errors\");");
             writer.Indent--;
             writer.WriteLine("}");
-            writer.WriteLine("public static string Render(TemplateValuesBase values)");
+            writer.WriteLine("public static string Render(TemplateValuesBase templateValues)");
             writer.WriteLine("{");
             writer.Indent++;
             writer.WriteLine(

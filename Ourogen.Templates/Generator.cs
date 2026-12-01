@@ -5,11 +5,11 @@ using Microsoft.CodeAnalysis.CSharp;
 using Ourogen.Templates.Diagnostics;
 using Ourogen.Templates.Diagnostics.Handlers;
 using Ourogen.Templates.Exceptions;
+using Ourogen.Templates.Rendering;
+using Ourogen.Templates.Rendering.Components;
 using Ourogen.Templates.Semantics;
 using Ourogen.Templates.Syntax;
 using Ourogen.Templates.Syntax.Nodes;
-using Ourogen.Templates.Templating;
-using Ourogen.Templates.Templating.Components;
 
 namespace Ourogen.Templates
 {
@@ -46,18 +46,34 @@ namespace Ourogen.Templates
                 var objectComponent = ObjectDefinitionComponent.CreateFromValue(semantics.TemplateValuesSymbol);
 
                 var templateValuesRender = TemplateComponentRenderer.Render(
-                    TemplatingConstants.TemplatingNamespace,
+                    RenderingConstants.TemplatingNamespace,
                     rendererName,
                     objectComponent);
                 
                 context.AddSource($"{fileName} (Values).g.cs", templateValuesRender);
 
-                var stubRender = TemplateComponentRenderer.Render(
-                    TemplatingConstants.TemplatingNamespace,
-                    rendererName,
-                    RenderMethodStubComponent.Instance);
+                if (diagnosticHandler.SkipTextProcessing)
+                {
+
+                    var methodStubRender = TemplateComponentRenderer.Render(
+                        RenderingConstants.TemplatingNamespace,
+                        rendererName,
+                        RenderMethodStubComponent.Instance);
                 
-                context.AddSource($"{fileName} (Render).g.cs", stubRender);
+                    context.AddSource($"{fileName} (Render).g.cs", methodStubRender);
+                }
+                else
+                {
+                    var methodComponent = new RenderMethodComponent(syntaxTree, semantics);
+
+                    var methodRender = TemplateComponentRenderer.Render(
+                        RenderingConstants.TemplatingNamespace,
+                        rendererName,
+                        methodComponent);
+                
+                    context.AddSource($"{fileName} (Render).g.cs", methodRender);
+                }
+                
                 
             }
             catch (InvalidTemplateException)

@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using Ourogen.Templates.Syntax.Nodes;
-using Ourogen.Templates.Templating;
 
 namespace Ourogen.Templates.Syntax
 {

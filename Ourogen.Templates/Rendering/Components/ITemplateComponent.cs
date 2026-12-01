@@ -1,6 +1,6 @@
 ﻿using System.CodeDom.Compiler;
 
-namespace Ourogen.Templates.Templating.Components
+namespace Ourogen.Templates.Rendering.Components
 {
     internal interface ITemplateComponent
     {

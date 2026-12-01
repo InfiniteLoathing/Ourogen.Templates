@@ -6,15 +6,14 @@ namespace Ourogen.Templates.Semantics
 {
     internal class ValueSemantic : ITemplateValue
     {
-
-        public ValueSemantic(string variableName, ValueTypeSymbol typeSymbol, bool isArray)
+        public ValueSemantic(string access, ValueTypeSymbol typeSymbol, bool isArray)
         {
-            this.VariableName = variableName;
+            this.Access = access;
             this.TypeSymbol = typeSymbol;
             this.IsArray = isArray;
         }
 
-        public string VariableName { get; }
+        public string Access { get; }
         
         public ValueTypeSymbol TypeSymbol { get; }
 
@@ -31,7 +30,7 @@ namespace Ourogen.Templates.Semantics
             }
 
             semantic = new ValueSemantic(
-                variableName: $"{this.VariableName}.{identifier}",
+                access: $"{this.Access}.{identifier}",
                 typeSymbol: propertySymbol.TypeSymbol,
                 isArray: propertySymbol.IsArray);
 
@@ -47,7 +46,7 @@ namespace Ourogen.Templates.Semantics
             }
 
             semantic = new ValueSemantic(
-                variableName: $"{this.VariableName}.{syntax.Identifier}",
+                access: $"{this.Access}.{syntax.Identifier}",
                 typeSymbol: propertySymbol.TypeSymbol,
                 isArray: propertySymbol.IsArray);
             return true;
