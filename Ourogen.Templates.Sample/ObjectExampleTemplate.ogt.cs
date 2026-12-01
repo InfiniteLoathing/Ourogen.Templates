@@ -4,7 +4,6 @@ namespace Ourogen.Templates.Sample
 {
     internal class ObjectExampleTemplate
     {
-        
         #region @remove
         public void Remove()
         {

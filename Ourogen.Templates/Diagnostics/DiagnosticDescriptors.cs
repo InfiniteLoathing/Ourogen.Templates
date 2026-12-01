@@ -5,6 +5,7 @@ namespace Ourogen.Templates.Diagnostics
 {
     internal static class DiagnosticDescriptors
     {
+        // current: add syntax/semantic categories?
         private const string Category = "Templating";
         
         #if DEBUG
@@ -63,6 +64,7 @@ namespace Ourogen.Templates.Diagnostics
             defaultSeverity: ErrorSeverity,
             isEnabledByDefault: true);
 
+        // current: Use more precise language
         public static readonly DiagnosticDescriptor ValueParentTypeCollision = new DiagnosticDescriptor(
             id: $"{Prefix}006",
             title: "Value parent type mismatch",
@@ -77,15 +79,6 @@ namespace Ourogen.Templates.Diagnostics
             title: "Value property type mismatch",
             messageFormat:
             "Value property \"{0}.{1}\" cannot be declared as \"{2}\" because it has already been declared with type \"{3}\"",
-            category: Category,
-            defaultSeverity: ErrorSeverity,
-            isEnabledByDefault: true);
-
-        public static readonly DiagnosticDescriptor NestedObjectProperty = new DiagnosticDescriptor(
-            id: $"{Prefix}008",
-            title: "Nested object property",
-            messageFormat:
-            "Properties may not be of type \"Object\"",
             category: Category,
             defaultSeverity: ErrorSeverity,
             isEnabledByDefault: true);
@@ -108,6 +101,6 @@ namespace Ourogen.Templates.Diagnostics
             ValueTypeMismatch,
             ValueParentTypeCollision,
             ValuePropertyTypeCollision,
-            NestedObjectProperty);
+            InvalidIteratorType);
     }
 }

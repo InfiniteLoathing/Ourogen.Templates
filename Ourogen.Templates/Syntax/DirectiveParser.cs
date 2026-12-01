@@ -3,7 +3,9 @@ using System.Collections.Immutable;
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis.Text;
 using Ourogen.Templates.Diagnostics;
+using Ourogen.Templates.Diagnostics.Handlers;
 using Ourogen.Templates.Extensions;
+using Ourogen.Templates.Syntax.Nodes;
 using Ourogen.Templates.Tokens;
 
 namespace Ourogen.Templates.Syntax
@@ -12,65 +14,72 @@ namespace Ourogen.Templates.Syntax
     {
         private static readonly Regex EscapeRegex = new Regex(@"\\(.)", RegexOptions.Compiled);
         private RegionLexer _lexer;
-        private readonly ITemplateDiagnosticHandler _diagnosticHandler;
+        private readonly IDiagnosticHandler _diagnosticHandler;
         
         public DirectiveParser(
             ReadOnlySpan<char> text,
             int filePosition,
-            ITemplateDiagnosticHandler diagnosticHandler)
+            IDiagnosticHandler diagnosticHandler)
         {
             _lexer = new RegionLexer(text, filePosition);
             _diagnosticHandler = diagnosticHandler;
         }
 
-        public DirectiveSyntaxKind ParseDirectiveKind(out TextSpan textSpan)
+        public bool TryParseDirective(out DirectiveSyntax directiveSyntax)
         {
-            if (!this.Accept(TokenKind.At, out _)
+            if (!this.Accept(TokenKind.At, out var directivePrefix)
                 || !this.Expect(TokenKind.String, out var identifier))
             {
-                textSpan = default;
-                return DirectiveSyntaxKind.None;
-            }
-            
-            if (identifier.CharSpan.LowerInvariantSequenceEqual(Keywords.Replace))
-            {
-                textSpan = identifier.TextSpan;
-                return DirectiveSyntaxKind.Replace;
+                directiveSyntax = null;
+                return false;
             }
 
             if (identifier.CharSpan.LowerInvariantSequenceEqual(Keywords.Remove))
             {
-                textSpan = identifier.TextSpan;
-                return DirectiveSyntaxKind.Remove;
+                directiveSyntax = this.ParseRemove(directivePrefix.TextSpan.Start);
+                return true;
+            }
+            
+            if (identifier.CharSpan.LowerInvariantSequenceEqual(Keywords.Replace))
+            {
+                directiveSyntax = this.ParseReplace(directivePrefix.TextSpan.Start);
+                return true;
             }
 
             if (identifier.CharSpan.LowerInvariantSequenceEqual(Keywords.ForEach))
             {
-                textSpan = identifier.TextSpan;
-                return DirectiveSyntaxKind.ForEach;
+                directiveSyntax = this.ParseForEach(directivePrefix.TextSpan.Start);
+                return true;
             }
 
             if (identifier.CharSpan.LowerInvariantSequenceEqual(Keywords.If))
             {
-                textSpan = identifier.TextSpan;
-                return DirectiveSyntaxKind.If;
+                directiveSyntax = this.ParseIf(directivePrefix.TextSpan.Start);
+                return true;
             }
 
             _diagnosticHandler.Handle(new InvalidDirectiveDiagnostic(identifier.CharSpan.ToString()),
                 identifier.TextSpan);
-            
-            textSpan = identifier.TextSpan;
-            return DirectiveSyntaxKind.Invalid;
+
+            directiveSyntax = this.ParseInvalid(directivePrefix.TextSpan.Start);
+            return true;
         }
 
-        public ReplaceDirectiveSyntax ParseReplace(TextSpan directiveTextSpan)
+        private RemoveDirectiveSyntax ParseRemove(int start)
+        {
+            this.Expect(TokenKind.End, out _);
+            return new RemoveDirectiveSyntax(TextSpan.FromBounds(start, _lexer.Previous.TextSpan.End));
+        }
+
+        private ReplaceDirectiveSyntax ParseReplace(int start)
         {
             if (_lexer.Current.Kind == TokenKind.End)
             {
-                _diagnosticHandler.Handle(new ExpectedArgumentsDiagnostic(Keywords.Replace), directiveTextSpan);
-                
-                return new ReplaceDirectiveSyntax(ImmutableArray<ValueSyntax>.Empty);
+                var span = TextSpan.FromBounds(start, _lexer.Previous.TextSpan.End);
+                _diagnosticHandler.Handle(new ExpectedArgumentsDiagnostic(Keywords.Replace), span);
+                return new ReplaceDirectiveSyntax(ImmutableArray<ValueSyntax>.Empty, span);
             }
+            
             var builder = ImmutableArray.CreateBuilder<ValueSyntax>();
 
             if (this.TryParseValue(out var first))
@@ -100,117 +109,42 @@ namespace Ourogen.Templates.Syntax
                 }
             }
 
-            return new ReplaceDirectiveSyntax(builder.ToImmutable());
+            return new ReplaceDirectiveSyntax(
+                builder.ToImmutable(),
+                TextSpan.FromBounds(start, _lexer.Previous.TextSpan.End));
         }
 
-        public RemoveDirectiveSyntax ParseRemove()
-        {
-            this.Expect(TokenKind.End, out _);
-            return new RemoveDirectiveSyntax();
-        }
-
-        public ForEachDirectiveSyntax ParseForEach()
+        private ForEachDirectiveSyntax ParseForEach(int start)
         {
             this.TryParseValue(out var iterator);
             this.Expect(TokenKind.In, out _);
             this.TryParseValue(out var array);
             this.Expect(TokenKind.End, out _);
-            return new ForEachDirectiveSyntax(iterator, array);
+            return new ForEachDirectiveSyntax(
+                iterator,
+                array,
+                TextSpan.FromBounds(start, _lexer.Previous.TextSpan.End));
         }
 
-        public IfDirectiveSyntax ParseIf()
+        private IfDirectiveSyntax ParseIf(int start)
         {
             var inverted = this.Accept(TokenKind.Not, out _);
             this.TryParseValue(out var condition);
             this.Expect(TokenKind.End, out _);
-            return new IfDirectiveSyntax(inverted, condition);
+            return new IfDirectiveSyntax(
+                inverted,
+                condition,
+                TextSpan.FromBounds(start, _lexer.Previous.TextSpan.End));
         }
 
-        private bool TryParseValue(out ValueSyntax value)
+        private InvalidDirectiveSyntax ParseInvalid(int start)
         {
-            var start = _lexer.Current.TextSpan.Start;
-            var valueType = this.GetValueType();
-
-            if (!this.Expect(TokenKind.String, out var identifier))
+            while (_lexer.Current.Kind != TokenKind.End)
             {
-                value = null;
-                return false;
+                _lexer.Next();
             }
 
-            var lastToken = identifier;
-            
-            var hasParentObject = this.Accept(TokenKind.Dot, out _);
-            Token parentObject = default;
-            if (hasParentObject)
-            {
-                valueType = this.GetValueType();
-
-                if (valueType == ValueType.Object)
-                {
-                    _diagnosticHandler.Handle(
-                        diagnostic: new NestedObjectPropertyDiagnostic(),
-                        textSpan: TextSpan.FromBounds(start, _lexer.Current.TextSpan.End));
-                    value = null;
-                    return false;
-                }
-                
-                parentObject = identifier;
-                if (!this.Expect(TokenKind.String, out identifier))
-                {
-                    value = null;
-                    return false;
-                }
-
-                lastToken = identifier;
-            }
-
-            var isArray = this.Accept(TokenKind.Brackets, out var brackets);
-
-            if (isArray)
-            {
-                lastToken = brackets;
-            }
-
-            var hasReplacementText = this.Accept(TokenKind.Colon, out _);
-            Token quotedReplacementText = default;
-            if (hasReplacementText)
-            {
-                if (!this.Expect(TokenKind.QuotedString, out quotedReplacementText))
-                {
-                    value = null;
-                    return false;
-                }
-
-                lastToken = quotedReplacementText;
-            }
-
-            value = new ValueSyntax(
-                valueType,
-                hasParentObject
-                    ? new ValueParentSyntax(parentObject.CharSpan.ToString(), parentObject.TextSpan)
-                    : null,
-                identifier.CharSpan.ToString(),
-                isArray,
-                hasReplacementText
-                    ? Unescape(quotedReplacementText.Slice(1, quotedReplacementText.CharSpan.Length - 2).ToString())
-                    : null,
-                textSpan: TextSpan.FromBounds(start, lastToken.TextSpan.End));
-            return true;
-        }
-
-        private ValueType GetValueType()
-        {
-            if (this.Accept(TokenKind.Pound, out _))
-            {
-                return ValueType.Object;
-            }
-
-            if (this.Accept(TokenKind.QuestionMark, out _))
-            {
-                return ValueType.Bool;
-            }
-
-            return ValueType.String;
+            return new InvalidDirectiveSyntax(TextSpan.FromBounds(start, _lexer.Previous.TextSpan.End));
         }
 
         private bool Accept(TokenKind kind, out Token token)
@@ -234,6 +168,89 @@ namespace Ourogen.Templates.Syntax
             return false;
         }
 
-        private static string Unescape(string value) => EscapeRegex.Replace(value, "$1");
+        private bool TryParseValue(out ValueSyntax value)
+        {
+            if (!this.TryParseValuePart(out var firstPart))
+            {
+                value = null;
+                return false;
+            }
+
+            var valueBuilder = ImmutableArray.CreateBuilder<ValuePartSyntax>();
+            valueBuilder.Add(firstPart);
+
+            while (this.Accept(TokenKind.Dot, out _))
+            {
+                if (!this.TryParseValuePart(out var currentPart))
+                {
+                    value = null;
+                    return false;
+                }
+
+                valueBuilder.Add(currentPart);
+            }
+
+            QuotedStringSyntax replacement = null;
+            if (this.Accept(TokenKind.Colon, out _))
+            {
+                if (!this.TryParseQuotedString(out replacement))
+                {
+                    value = null;
+                    return false;
+                }
+            }
+            
+            value = new ValueSyntax(
+                valueBuilder.DrainToImmutable(),
+                replacement,
+                TextSpan.FromBounds(firstPart.TextSpan.Start, _lexer.Previous.TextSpan.End));
+            return true;
+        }
+
+        private bool TryParseValuePart(out ValuePartSyntax valuePart)
+        {
+            var start = _lexer.Current.TextSpan.Start;
+            var valueType = this.GetValueType();
+            if (!this.Expect(TokenKind.String, out var identifierToken))
+            {
+                valuePart = null;
+                return false;
+            }
+            var identifier = identifierToken.CharSpan.ToString();
+            var isArray = this.Accept(TokenKind.Brackets, out _);
+            var textSpan = TextSpan.FromBounds(start, _lexer.Current.TextSpan.Start);
+            valuePart = new ValuePartSyntax(valueType, identifier, isArray, textSpan);
+            return true;
+        }
+
+        private bool TryParseQuotedString(out QuotedStringSyntax quotedString)
+        {
+            if (!this.Expect(TokenKind.QuotedString, out var quotedStringToken))
+            {
+                quotedString = null;
+                return false;
+            }
+            
+            var quoteStringValue = 
+                EscapeRegex.Replace(quotedStringToken.Slice(1, quotedStringToken.CharSpan.Length - 2).ToString(), "$1");
+
+            quotedString = new QuotedStringSyntax(quoteStringValue, quotedStringToken.TextSpan);
+            return true;
+        }
+
+        private TemplateValueType GetValueType()
+        {
+            if (this.Accept(TokenKind.Pound, out _))
+            {
+                return TemplateValueType.Object;
+            }
+
+            if (this.Accept(TokenKind.QuestionMark, out _))
+            {
+                return TemplateValueType.Bool;
+            }
+
+            return TemplateValueType.String;
+        }
     }
 }

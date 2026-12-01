@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Ourogen.Templates.Diagnostics;
+using Ourogen.Templates.Diagnostics.Handlers;
 using Ourogen.Templates.Exceptions;
 using Ourogen.Templates.Syntax;
 
@@ -23,7 +24,7 @@ namespace Ourogen.Templates
 
         private static void AnalyzeSyntaxTree(SyntaxTreeAnalysisContext context)
         {
-            if (!TemplateChecker.IsTemplate(context.Tree))
+            if (!TemplateHelper.IsTemplate(context.Tree))
             {
                 return;
             }
@@ -32,12 +33,15 @@ namespace Ourogen.Templates
             {
                 return;
             }
-
-            var visitor = new AnalyzerTemplateWalker(context);
-
+            
             try
             {
-                visitor.Visit(root);
+
+                var diagnosticHandler = new AnalyzerSyntaxTreeDiagnosticHandler(
+                    context.Tree,
+                    context.ReportDiagnostic);
+                // current: output to shared function between compile/additional file or even between analyzer/generator
+                var syntaxTree = TemplateSyntaxTreeBuilder.Build(root, diagnosticHandler, context.CancellationToken);
             }
             catch (InvalidTemplateException)
             {
@@ -46,7 +50,7 @@ namespace Ourogen.Templates
 
         private static void AnalyzeTemplate(AdditionalFileAnalysisContext context)
         {
-            if (!TemplateChecker.IsTemplate(context.AdditionalFile))
+            if (!TemplateHelper.IsTemplate(context.AdditionalFile))
             {
                 return;
             }
@@ -69,12 +73,17 @@ namespace Ourogen.Templates
             {
                 return;
             }
-
-            var visitor = new AnalyzerTemplateWalker(context);
-
+            
+            
             try
             {
-                visitor.Visit(root);
+
+                var diagnosticHandler = new AnalyzerAdditionalFileDiagnosticHandler(
+                    context.AdditionalFile.Path,
+                    sourceText,
+                    context.ReportDiagnostic);
+                // current: output to shared function between compile/additional file or even between analyzer/generator
+                var syntaxTree = TemplateSyntaxTreeBuilder.Build(root, diagnosticHandler, context.CancellationToken);
             }
             catch (InvalidTemplateException)
             {

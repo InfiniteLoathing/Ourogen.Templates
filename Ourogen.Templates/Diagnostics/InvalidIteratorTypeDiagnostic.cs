@@ -6,10 +6,10 @@ namespace Ourogen.Templates.Diagnostics
 {
     internal class InvalidIteratorTypeDiagnostic : ITemplateDiagnostic
     {
-        private readonly IValueDefinition _iteratorDefinition;
-        private readonly IValueDefinition _arrayDefinition;
+        private readonly ITemplateValue _iteratorDefinition;
+        private readonly ITemplateValue _arrayDefinition;
 
-        public InvalidIteratorTypeDiagnostic(IValueDefinition iteratorDefinition, IValueDefinition arrayDefinition)
+        public InvalidIteratorTypeDiagnostic(ITemplateValue iteratorDefinition, ITemplateValue arrayDefinition)
         {
             _iteratorDefinition = iteratorDefinition;
             _arrayDefinition = arrayDefinition;
