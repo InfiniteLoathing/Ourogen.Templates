@@ -36,10 +36,12 @@ namespace Ourogen.Templates
             
             try
             {
+
+                var diagnosticHandler = new AnalyzerSyntaxTreeDiagnosticHandler(
+                    context.Tree,
+                    context.ReportDiagnostic);
                 // current: output to shared function between compile/additional file or even between analyzer/generator
-                var diagnosticHandler = new AnalyzerSyntaxTreeDiagnosticHandler(context.Tree, context.ReportDiagnostic);
-                var visitor = new TemplateSyntaxTreeBuilder(diagnosticHandler, context.CancellationToken);
-                visitor.Visit(root);
+                var syntaxTree = TemplateSyntaxTreeBuilder.Build(root, diagnosticHandler, context.CancellationToken);
             }
             catch (InvalidTemplateException)
             {
@@ -71,18 +73,17 @@ namespace Ourogen.Templates
             {
                 return;
             }
-
-            var diagnosticHandler = new AnalyzerAdditionalFileDiagnosticHandler(
-                context.AdditionalFile.Path,
-                sourceText,
-                context.ReportDiagnostic);
             
             
             try
             {
+
+                var diagnosticHandler = new AnalyzerAdditionalFileDiagnosticHandler(
+                    context.AdditionalFile.Path,
+                    sourceText,
+                    context.ReportDiagnostic);
                 // current: output to shared function between compile/additional file or even between analyzer/generator
-                var visitor = new TemplateSyntaxTreeBuilder(diagnosticHandler, context.CancellationToken);
-                visitor.Visit(root);
+                var syntaxTree = TemplateSyntaxTreeBuilder.Build(root, diagnosticHandler, context.CancellationToken);
             }
             catch (InvalidTemplateException)
             {

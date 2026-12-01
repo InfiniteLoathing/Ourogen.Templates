@@ -1,18 +1,17 @@
 ﻿using System.CodeDom.Compiler;
 using System.Collections.Immutable;
 using System.Linq;
-using Ourogen.Templates.Semantics;
 using Ourogen.Templates.Semantics.Symbols;
 
-namespace Ourogen.Templates.Templating
+namespace Ourogen.Templates.Templating.Components
 {
-    internal class ObjectDefinition
+    internal class ObjectDefinitionComponent : ITemplateComponent
     {
-        public static ObjectDefinition CreateFromValue(ExtensibleValueTypeSymbol valueType)
+        public static ObjectDefinitionComponent CreateFromValue(ExtensibleValueTypeSymbol valueType)
         {
-            return new ObjectDefinition(
+            return new ObjectDefinitionComponent(
                 typeName: valueType.ToCSharpTypeName(),
-                properties: valueType.Properties.Values.Select(ObjectPropertyDefinition.Create).ToImmutableArray(),
+                properties: valueType.Properties.Values.Select(ObjectPropertySubcomponent.Create).ToImmutableArray(),
                 childObjects: valueType.Properties
                     .Select(x => x.Value.TypeSymbol)
                     .OfType<ExtensibleValueTypeSymbol>()
@@ -21,10 +20,10 @@ namespace Ourogen.Templates.Templating
             );
         }
         
-        public ObjectDefinition(
+        public ObjectDefinitionComponent(
             string typeName,
-            ImmutableArray<ObjectPropertyDefinition> properties,
-            ImmutableArray<ObjectDefinition> childObjects)
+            ImmutableArray<ObjectPropertySubcomponent> properties,
+            ImmutableArray<ObjectDefinitionComponent> childObjects)
         {
             this.TypeName = typeName;
             this.Properties = properties;
@@ -33,13 +32,13 @@ namespace Ourogen.Templates.Templating
         
         public string TypeName { get; }
 
-        public ImmutableArray<ObjectPropertyDefinition> Properties { get; }
+        public ImmutableArray<ObjectPropertySubcomponent> Properties { get; }
         
-        public ImmutableArray<ObjectDefinition> ChildObjects { get; }
+        public ImmutableArray<ObjectDefinitionComponent> ChildObjects { get; }
 
         public void Render(IndentedTextWriter indentedTextWriter)
         {
-            indentedTextWriter.WriteLine($"abstract class {this.TypeName}");
+            indentedTextWriter.WriteLine($"public abstract class {this.TypeName}");
             indentedTextWriter.WriteLine("{");
             indentedTextWriter.Indent++;
 

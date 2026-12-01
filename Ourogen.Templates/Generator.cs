@@ -9,7 +9,7 @@ using Ourogen.Templates.Semantics;
 using Ourogen.Templates.Syntax;
 using Ourogen.Templates.Syntax.Nodes;
 using Ourogen.Templates.Templating;
-using Ourogen.Templates.Templating.Renderers;
+using Ourogen.Templates.Templating.Components;
 
 namespace Ourogen.Templates
 {
@@ -37,23 +37,28 @@ namespace Ourogen.Templates
             {
                 // current: output to shared function between compile/additional file or even between analyzer/generator
                 var diagnosticHandler = new GeneratorDiagnosticHandler();
-                var syntaxTreeBuilder = new TemplateSyntaxTreeBuilder(diagnosticHandler, context.CancellationToken);
-                syntaxTreeBuilder.Visit(root);
-                var syntaxTree = syntaxTreeBuilder.SyntaxTree;
-                var binder = new TemplateSemanticBinder(diagnosticHandler, context.CancellationToken);
-                binder.Walk(syntaxTree);
+                var syntaxTree = TemplateSyntaxTreeBuilder.Build(root, diagnosticHandler, context.CancellationToken);
+                var semantics = TemplateSemanticBinder.Bind(syntaxTree, diagnosticHandler, context.CancellationToken);
 
                 var fileName = Path.GetFileName(root.SyntaxTree.FilePath);
                 // current: filter out invalid characters
-                var rendererName = TemplateHelper.GetFileNameWithoutExtension(fileName);
-                var objectDefinition = ObjectDefinition.CreateFromValue(binder.TemplateValuesType);
+                var rendererName = TemplateHelper.GetFileNameWithoutExtension(fileName) + "Renderer";
+                var objectComponent = ObjectDefinitionComponent.CreateFromValue(semantics.TemplateValuesSymbol);
 
-                var templateValuesRender = TemplateValuesRenderer.Render(
+                var templateValuesRender = TemplateComponentRenderer.Render(
                     TemplatingConstants.TemplatingNamespace,
                     rendererName,
-                    objectDefinition);
+                    objectComponent);
                 
                 context.AddSource($"{fileName} (Values).g.cs", templateValuesRender);
+
+                var stubRender = TemplateComponentRenderer.Render(
+                    TemplatingConstants.TemplatingNamespace,
+                    rendererName,
+                    RenderMethodStubComponent.Instance);
+                
+                context.AddSource($"{fileName} (Render).g.cs", stubRender);
+                
             }
             catch (InvalidTemplateException)
             {
@@ -85,11 +90,9 @@ namespace Ourogen.Templates
             {
                 // current: output to shared function between compile/additional file or even between analyzer/generator
                 var diagnosticHandler = new GeneratorDiagnosticHandler();
-                var syntaxTreeBuilder = new TemplateSyntaxTreeBuilder(diagnosticHandler, context.CancellationToken);
-                syntaxTreeBuilder.Visit(root);
-                var syntaxTree = syntaxTreeBuilder.SyntaxTree;
-                var binder = new TemplateSemanticBinder(diagnosticHandler, context.CancellationToken);
-                binder.Walk(syntaxTree);
+
+                var syntaxTree = TemplateSyntaxTreeBuilder.Build(root, diagnosticHandler, context.CancellationToken);
+                var semantics = TemplateSemanticBinder.Bind(syntaxTree, diagnosticHandler, context.CancellationToken);
             }
             catch (InvalidTemplateException)
             {

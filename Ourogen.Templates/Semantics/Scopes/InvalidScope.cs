@@ -4,7 +4,7 @@ namespace Ourogen.Templates.Semantics.Scopes
 {
     internal class InvalidScope : ISemanticScope
     {
-        public static readonly InvalidScope Instance = new InvalidScope();
+        public static InvalidScope Instance { get; } = new InvalidScope();
 
         private InvalidScope()
         {
