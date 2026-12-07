@@ -1,20 +1,20 @@
-﻿namespace Ourogen.Templates.Sample
+﻿#if RENDER_TEMPLATES
+namespace Ourogen.Templates.Sample
 {
-    internal class ObjectExampleTemplateValues : ObjectExampleTemplateRenderer.ITemplateValues
+    internal class ObjectExampleTemplateValues : ObjectExampleTemplateRenderer.TemplateValuesBase
     {
-        public static readonly ObjectExampleTemplateRenderer.ITemplateValues Instance =
-            new ObjectExampleTemplateValues();
-        
+        public static readonly ObjectExampleTemplateValues Instance = new ObjectExampleTemplateValues();
+
         private ObjectExampleTemplateValues()
         {
         }
-        
-        public ObjectExampleTemplateRenderer.IObject Object => ExampleObject.Instance;
-        public ObjectExampleTemplateRenderer.IForEachObjects[] ForEachObjects => ExampleObjects.Instances;
 
-        private class ExampleObject : ObjectExampleTemplateRenderer.IObject
+        public override ObjectBase Object => ExampleObject.Instance;
+        public override ForEachObjectsBase[] ForEachObjects => ExampleObjects.Instances;
+
+        private sealed class ExampleObject : ObjectBase
         {
-            public static readonly ObjectExampleTemplateRenderer.IObject Instance = new ExampleObject();
+            public static readonly ObjectBase Instance = new ExampleObject();
 
             private ExampleObject()
             {
@@ -23,16 +23,16 @@
                 this.False = false;
             }
 
-            public string ReplaceText { get; set; }
+            public override string ReplaceText { get; }
 
-            public bool True { get; set; }
+            public override bool True { get; }
 
-            public bool False { get; set; }
+            public override bool False { get; }
         }
 
-        private class ExampleObjects : ObjectExampleTemplateRenderer.IForEachObjects
+        private sealed class ExampleObjects : ForEachObjectsBase
         {
-            public static readonly ObjectExampleTemplateRenderer.IForEachObjects[] Instances =
+            public static readonly ForEachObjectsBase[] Instances =
             {
                 new ExampleObjects("int", "ExampleInt", "123"),
                 new ExampleObjects("string", "ExampleString", "\"Example String\""),
@@ -46,11 +46,12 @@
                 this.Value = value;
             }
 
-            public string Type { get; set; }
+            public override string Type { get; }
 
-            public string Name { get; set; }
-            
-            public string Value { get; set; }
+            public override string Name { get; }
+
+            public override string Value { get; }
         }
     }
 }
+#endif

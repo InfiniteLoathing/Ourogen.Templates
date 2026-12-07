@@ -4,7 +4,7 @@
         <TargetFramework>netstandard2.0</TargetFramework>
         <IsRoslynComponent>true</IsRoslynComponent>
         <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
-        <CompileExports Condition=" '$(Configuration)' == 'Release'">false</CompileExports>
+        <CompileTemplates Condition="'$(Configuration)' == 'Release'">false</CompileTemplates>
         <DefineConstants>$(DefineConstants);RENDER_TEMPLATES</DefineConstants>
     </PropertyGroup>
 

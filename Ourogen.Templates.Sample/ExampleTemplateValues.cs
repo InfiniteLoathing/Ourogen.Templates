@@ -1,9 +1,10 @@
-﻿namespace Ourogen.Templates.Sample
+﻿#if RENDER_TEMPLATES
+namespace Ourogen.Templates.Sample
 {
-    internal class ExampleTemplateValues : ExampleTemplateRenderer.ITemplateValues
+    internal sealed class ExampleTemplateValues : ExampleTemplateRenderer.TemplateValuesBase
     {
         public static ExampleTemplateValues Instance = new ExampleTemplateValues();
-        
+
         private ExampleTemplateValues()
         {
             this.ReplaceText = "This text was replaced";
@@ -11,10 +12,11 @@
             this.False = false;
             this.ForEachTexts = new[] { "First replacement", "Second replacement", "Third replacement" };
         }
-        
-        public string ReplaceText { get; }
-        public bool True { get; }
-        public bool False { get; }
-        public string[] ForEachTexts { get; }
+
+        public override string ReplaceText { get; }
+        public override bool True { get; }
+        public override bool False { get; }
+        public override string[] ForEachTexts { get; }
     }
 }
+#endif
