@@ -103,7 +103,6 @@ namespace Ourogen.Templates.Syntax
 
         private bool TryParseReplacementArgumentSyntax(out ReplacementArgumentSyntax replacementArgument)
         {
-            var start = _lexer.Current.TextSpan.Start;
             if (!this.TryParseValueAccess(out var valueAccess))
             {
                 replacementArgument = null;
@@ -255,7 +254,7 @@ namespace Ourogen.Templates.Syntax
 
         private TemplateType GetValueType()
         {
-            if (this.Accept(TokenKind.Pound, out _))
+            if (this.Accept(TokenKind.Ampersand, out _))
             {
                 return TemplateType.Object;
             }

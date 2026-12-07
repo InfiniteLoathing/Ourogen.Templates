@@ -10,8 +10,8 @@ namespace Ourogen.Templates.Tokens
             {
                 case TokenKind.At:
                     return "@";
-                case TokenKind.Pound:
-                    return "#";
+                case TokenKind.Ampersand:
+                    return "&";
                 case TokenKind.QuestionMark:
                     return "?";
                 case TokenKind.Dot:

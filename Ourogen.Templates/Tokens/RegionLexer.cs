@@ -9,7 +9,7 @@ namespace Ourogen.Templates.Tokens
         private enum CharacterKind
         {
             At,
-            Pound,
+            Ampersand,
             QuestionMark,
             OpenBracket,
             Dot,
@@ -65,8 +65,8 @@ namespace Ourogen.Templates.Tokens
             {
                 case '@':
                     return CharacterKind.At;
-                case '#':
-                    return CharacterKind.Pound;
+                case '&':
+                    return CharacterKind.Ampersand;
                 case '?':
                     return CharacterKind.QuestionMark;
                 case '[':
@@ -99,8 +99,8 @@ namespace Ourogen.Templates.Tokens
                     this.Current = this.CreateToken(TokenKind.At, this.Position, CharLength);
                     this.Position += CharLength;
                     break;
-                case CharacterKind.Pound:
-                    this.Current = this.CreateToken(TokenKind.Pound, this.Position, CharLength);
+                case CharacterKind.Ampersand:
+                    this.Current = this.CreateToken(TokenKind.Ampersand, this.Position, CharLength);
                     this.Position += CharLength;
                     break;
                 case CharacterKind.QuestionMark:

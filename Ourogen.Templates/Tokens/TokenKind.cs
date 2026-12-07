@@ -3,7 +3,7 @@
     internal enum TokenKind
     {
         At,
-        Pound,
+        Ampersand,
         QuestionMark,
         Dot,
         Colon,
