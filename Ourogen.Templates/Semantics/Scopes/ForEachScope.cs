@@ -1,14 +1,15 @@
-﻿using Ourogen.Templates.Syntax.Nodes;
+﻿using Ourogen.Templates.Exceptions;
+using Ourogen.Templates.Syntax.Nodes;
 
-namespace Ourogen.Templates.Semantics
+namespace Ourogen.Templates.Semantics.Scopes
 {
-    internal class ForEachSemanticScope : ISemanticScope
+    internal class ForEachScope : ISemanticScope
     {
         private readonly ValueSemantic _iteratorSemantic;
 
         private readonly string _iteratorIdentifier;
         
-        public ForEachSemanticScope(ValueSemantic iteratorSemantic, string iteratorIdentifier)
+        public ForEachScope(ValueSemantic iteratorSemantic, string iteratorIdentifier)
         {
             _iteratorSemantic = iteratorSemantic;
             _iteratorIdentifier = iteratorIdentifier;
@@ -26,10 +27,12 @@ namespace Ourogen.Templates.Semantics
             return true;
         }
 
-        public bool TryRegister(ValuePartSyntax syntax, out ValueSemantic semantic)
+        public bool CanRegisterProperties => false;
+
+        public void Register(ValueSyntax syntax, out ValueSemantic semantic)
         {
-            semantic = null;
-            return false;
+            // current: fatal error
+            throw new InvalidTemplateException(string.Empty);
         }
     }
 }

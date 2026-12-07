@@ -3,9 +3,8 @@ using Microsoft.CodeAnalysis;
 
 namespace Ourogen.Templates.Diagnostics
 {
-    internal static class DiagnosticDescriptors
+    internal static class Descriptors
     {
-        // current: add syntax/semantic categories?
         private const string Category = "Templating";
         
         #if DEBUG
@@ -19,7 +18,8 @@ namespace Ourogen.Templates.Diagnostics
         public static readonly DiagnosticDescriptor ValueReplacement = new DiagnosticDescriptor(
             id: $"{Prefix}000",
             title: "Value replacement",
-            messageFormat: "Value replacement: {0}",
+            messageFormat:
+            "Value replacement: {0}",
             category: Category,
             defaultSeverity: DiagnosticSeverity.Info,
             isEnabledByDefault: true);
@@ -27,7 +27,8 @@ namespace Ourogen.Templates.Diagnostics
         public static readonly DiagnosticDescriptor InvalidDirective = new DiagnosticDescriptor(
             id: $"{Prefix}001",
             title: "Invalid directive",
-            messageFormat: "Invalid directive name: {0}",
+            messageFormat:
+            "Invalid directive name: {0}",
             category: Category,
             defaultSeverity: ErrorSeverity,
             isEnabledByDefault: true);
@@ -35,7 +36,8 @@ namespace Ourogen.Templates.Diagnostics
         public static readonly DiagnosticDescriptor UnexpectedToken = new DiagnosticDescriptor(
             id: $"{Prefix}002",
             title: "Unexpected token",
-            messageFormat: "Unexpected token: {0}",
+            messageFormat:
+            "Unexpected token: {0}",
             category: Category,
             defaultSeverity: ErrorSeverity,
             isEnabledByDefault: true);
@@ -43,7 +45,8 @@ namespace Ourogen.Templates.Diagnostics
         public static readonly DiagnosticDescriptor ExpectedArguments = new DiagnosticDescriptor(
             id: $"{Prefix}003",
             title: "Expected arguments",
-            messageFormat: "{0} directive requires arguments",
+            messageFormat:
+            "{0} directive requires arguments",
             category: Category,
             defaultSeverity: ErrorSeverity,
             isEnabledByDefault: true);
@@ -51,34 +54,27 @@ namespace Ourogen.Templates.Diagnostics
         public static readonly DiagnosticDescriptor InvalidArgument = new DiagnosticDescriptor(
             id: $"{Prefix}004",
             title: "Invalid argument",
-            messageFormat: "{0} directive does not accept arguments of type \"{1}\"",
+            messageFormat:
+            "Argument is of type \"{0}\", when \"{1}\" was expected",
             category: Category,
             defaultSeverity: ErrorSeverity,
             isEnabledByDefault: true);
 
-        public static readonly DiagnosticDescriptor ValueTypeMismatch = new DiagnosticDescriptor(
-            id: $"{Prefix}005",
-            title: "Value type mismatch",
-            messageFormat: "Value \"{0}\" cannot be declared as \"{1}\" because it has already been declared with type \"{2}\"",
-            category: Category,
-            defaultSeverity: ErrorSeverity,
-            isEnabledByDefault: true);
-
-        // current: Use more precise language
-        public static readonly DiagnosticDescriptor ValueParentTypeCollision = new DiagnosticDescriptor(
+        // current: finalize wording
+        public static readonly DiagnosticDescriptor InvalidPropertyAccess = new DiagnosticDescriptor(
             id: $"{Prefix}006",
-            title: "Value parent type mismatch",
+            title: "Value type mismatch",
             messageFormat:
-            "Value \"{0}\" cannot be accessed as an object because it has already been declared with type \"{1}\"",
+            "Cannot access property \"{0}\" on {1} \"{2}\"",
             category: Category,
             defaultSeverity: ErrorSeverity,
             isEnabledByDefault: true);
 
-        public static readonly DiagnosticDescriptor ValuePropertyTypeCollision = new DiagnosticDescriptor(
+        public static readonly DiagnosticDescriptor ValueTypeConflict = new DiagnosticDescriptor(
             id: $"{Prefix}007",
-            title: "Value property type mismatch",
+            title: "Value type mismatch",
             messageFormat:
-            "Value property \"{0}.{1}\" cannot be declared as \"{2}\" because it has already been declared with type \"{3}\"",
+            "Value \"{0}\" cannot be declared as \"{1}\" because it has already been declared with type \"{2}\"",
             category: Category,
             defaultSeverity: ErrorSeverity,
             isEnabledByDefault: true);
@@ -98,9 +94,8 @@ namespace Ourogen.Templates.Diagnostics
             UnexpectedToken,
             ExpectedArguments,
             InvalidArgument,
-            ValueTypeMismatch,
-            ValueParentTypeCollision,
-            ValuePropertyTypeCollision,
+            InvalidPropertyAccess,
+            ValueTypeConflict,
             InvalidIteratorType);
     }
 }

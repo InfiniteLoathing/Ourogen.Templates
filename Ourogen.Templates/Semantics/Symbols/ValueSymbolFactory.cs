@@ -4,21 +4,21 @@ namespace Ourogen.Templates.Semantics.Symbols
 {
     internal static class ValueSymbolFactory
     {
-        public static ExtensibleValueTypeSymbol CreateExtensible(TemplateValueType type, string name)
+        public static ExtensibleObjectTemplateTypeSymbol CreateExtensibleObject(TemplateType type, string name)
         {
-            return new ExtensibleValueTypeSymbol(type, name);
+            return new ExtensibleObjectTemplateTypeSymbol(name);
         }
         
-        public static ValuePropertySymbol CreateProperty(ValuePartSyntax valuePartSyntax)
+        public static TemplatePropertySymbol CreateProperty(ValueSyntax valueSyntax)
         {
-            return CreateProperty(valuePartSyntax.Type, valuePartSyntax.Identifier, valuePartSyntax.IsArray);
+            return CreateProperty(valueSyntax.Type, valueSyntax.Identifier, valueSyntax.IsArray);
         }
 
-        private static ValuePropertySymbol CreateProperty(TemplateValueType type, string identifier, bool isArray)
+        private static TemplatePropertySymbol CreateProperty(TemplateType type, string identifier, bool isArray)
         {
-            return type == TemplateValueType.Object
-                ? new ValuePropertySymbol(new ExtensibleValueTypeSymbol(type, identifier), identifier, isArray)
-                : new ValuePropertySymbol(new ValueTypeSymbol(type), identifier, isArray);
+            return type == TemplateType.Object
+                ? new TemplatePropertySymbol(new ExtensibleObjectTemplateTypeSymbol(identifier), identifier, isArray)
+                : new TemplatePropertySymbol(new PrimitiveTemplateTypeSymbol(type), identifier, isArray);
         }
     }
 }

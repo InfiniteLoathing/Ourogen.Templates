@@ -1,27 +1,28 @@
 ﻿using System.Collections.Generic;
 using Microsoft.CodeAnalysis;
 using Ourogen.Templates.Extensions;
+using Ourogen.Templates.Syntax.Nodes;
 
 namespace Ourogen.Templates.Diagnostics
 {
     internal class InvalidArgumentDiagnostic : ITemplateDiagnostic
     {
-        private readonly string _directiveName;
-
-        private readonly ITemplateValue _templateValue;
+        private readonly ValueSyntax _argument;
         
-        public InvalidArgumentDiagnostic(string directiveName, ITemplateValue templateValue)
+        private readonly string _expectedType;
+        
+        public InvalidArgumentDiagnostic(ValueSyntax argument, string expectedType)
         {
-            _directiveName = directiveName;
-            _templateValue = templateValue;
+            _argument = argument;
+            _expectedType = expectedType;
         }
 
         public Diagnostic CreateDiagnostic(Location location, IEnumerable<Location> additionalLocations = null) =>
             Diagnostic.Create(
-                descriptor: DiagnosticDescriptors.InvalidArgument,
+                descriptor: Descriptors.InvalidArgument,
                 location: location,
                 additionalLocations: additionalLocations,
-                _directiveName,
-                _templateValue.ToDiagnosticTypeName());
+                _argument.ToDiagnosticTypeName(),
+                _expectedType);
     }
 }

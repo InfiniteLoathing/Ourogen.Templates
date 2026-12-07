@@ -1,27 +1,20 @@
-﻿using System.Collections.Immutable;
-using System.Linq;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.Text;
+﻿using Microsoft.CodeAnalysis.Text;
 
 namespace Ourogen.Templates.Syntax.Nodes
 {
-    internal class ValueSyntax : TemplateSyntax, ITemplateValue
+    internal class ValueSyntax : TemplateSyntax, IHasTemplateValueType
     {
-        public ValueSyntax(
-            ImmutableArray<ValuePartSyntax> valueParts,
-            QuotedStringSyntax replacementText,
-            TextSpan textSpan) : base(textSpan)
+        public ValueSyntax(TemplateType type, string identifier, bool isArray, TextSpan textSpan) : base(textSpan)
         {
-            this.ValueParts = valueParts;
-            this.ReplacementText = replacementText;
+            this.Type = type;
+            this.Identifier = identifier;
+            this.IsArray = isArray;
         }
-        
-        public ImmutableArray<ValuePartSyntax> ValueParts { get; }
-        
-        public QuotedStringSyntax ReplacementText { get; }
 
-        public TemplateValueType Type => this.ValueParts.Last().Type;
-
-        public bool IsArray => this.ValueParts.Last().IsArray;
+        public TemplateType Type { get; }
+        
+        public string Identifier { get; }
+        
+        public bool IsArray { get; }
     }
 }

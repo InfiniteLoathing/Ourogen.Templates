@@ -6,14 +6,21 @@ namespace Ourogen.Templates.Syntax.Nodes
     {
         public override DirectiveKind DirectiveKind => DirectiveKind.ForEach;
 
-        public ForEachDirectiveSyntax(ValueSyntax iterator, ValueSyntax array, TextSpan textSpan) : base(textSpan)
+        public ForEachDirectiveSyntax(
+            ValueSyntax iterator,
+            ReplacementTextSyntax iteratorReplacementText,
+            ValueAccessSyntax array,
+            TextSpan textSpan) : base(textSpan)
         {
             this.Iterator = iterator;
             this.Array = array;
+            this.IteratorReplacementText = iteratorReplacementText;
         }
 
         public ValueSyntax Iterator { get; }
+        
+        public ReplacementTextSyntax IteratorReplacementText { get; }
 
-        public ValueSyntax Array { get; }
+        public ValueAccessSyntax Array { get; }
     }
 }

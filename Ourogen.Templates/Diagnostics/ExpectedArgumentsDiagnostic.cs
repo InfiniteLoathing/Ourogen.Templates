@@ -14,7 +14,7 @@ namespace Ourogen.Templates.Diagnostics
 
         public Diagnostic CreateDiagnostic(Location location, IEnumerable<Location> additionalLocations = null) =>
             Diagnostic.Create(
-                descriptor: DiagnosticDescriptors.ExpectedArguments,
+                descriptor: Descriptors.ExpectedArguments,
                 location: location,
                 additionalLocations: additionalLocations,
                 messageArgs: _directiveType);

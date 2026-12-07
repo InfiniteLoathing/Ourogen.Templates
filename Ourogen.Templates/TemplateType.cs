@@ -1,6 +1,6 @@
 ﻿namespace Ourogen.Templates
 {
-    internal enum TemplateValueType
+    internal enum TemplateType
     {
         String,
         Bool,

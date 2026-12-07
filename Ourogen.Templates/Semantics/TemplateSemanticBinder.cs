@@ -12,155 +12,72 @@ using Ourogen.Templates.Syntax.Nodes;
 
 namespace Ourogen.Templates.Semantics
 {
-    internal class TemplateSemanticBinder
+    internal static class TemplateSemanticBinder
     {
         public static TemplateSemantics Bind(
             TemplateSyntaxTree syntaxTree,
             IDiagnosticHandler diagnosticHandler,
             CancellationToken cancellationToken)
         {
-            var walker = new Walker(diagnosticHandler, cancellationToken);
-            walker.Walk(syntaxTree);
-            return new TemplateSemantics(walker.TemplateValuesType, walker.TemplateValuesSemantic, walker.Semantics);
+            var state = new SemanticBindingState(diagnosticHandler, cancellationToken);
+            WalkerInstance.Walk(syntaxTree, state);
+            return new TemplateSemantics(state.TemplateValuesSymbol, state.TemplateValuesSemantic, state.Semantics);
         }
-        
-        private class Walker : TemplateSyntaxWalker
+
+        private class SemanticBindingState
         {
-            private readonly IDiagnosticHandler _diagnosticHandler;
-            private readonly CancellationToken _cancellationToken;
-            private readonly Stack<ISemanticScope> _semanticScopes = new Stack<ISemanticScope>();
 
-
-            public Walker(IDiagnosticHandler diagnosticHandler, CancellationToken cancellationToken)
+            public SemanticBindingState(IDiagnosticHandler diagnosticHandler, CancellationToken cancellationToken)
             {
-                _diagnosticHandler = diagnosticHandler;
-                _cancellationToken = cancellationToken;
+                this.DiagnosticHandler = diagnosticHandler;
+                this.CancellationToken = cancellationToken;
+                this.SemanticScopes = new Stack<ISemanticScope>();
+                this.InvalidScopes = new HashSet<DirectiveSyntax>();
 
-                this.TemplateValuesType = ValueSymbolFactory.CreateExtensible(
+                this.TemplateValuesSymbol = ValueSymbolFactory.CreateExtensibleObject(
                     type: SemanticConstants.TemplateValuesValueType,
                     name: SemanticConstants.TemplateValuesName);
 
                 this.TemplateValuesSemantic = new ValueSemantic(
                     access: SemanticConstants.TemplateValuesParameter,
-                    typeSymbol: this.TemplateValuesType,
+                    typeSymbol: this.TemplateValuesSymbol,
                     isArray: false);
+
+                this.Semantics = new Dictionary<ValueSyntax, ValueSemantic>();
             }
 
-            public Dictionary<ValueSyntax, ValueSemantic> Semantics { get; } = new Dictionary<ValueSyntax, ValueSemantic>();
+            public IDiagnosticHandler DiagnosticHandler { get; }
 
-            public ExtensibleValueTypeSymbol TemplateValuesType { get; }
+            public CancellationToken CancellationToken { get; }
+
+            public Stack<ISemanticScope> SemanticScopes { get; }
+
+            public HashSet<DirectiveSyntax> InvalidScopes { get; }
+
+            public ExtensibleObjectTemplateTypeSymbol TemplateValuesSymbol { get; }
 
             public ValueSemantic TemplateValuesSemantic { get; }
 
-            protected override void EnterRootNode(TemplateSyntaxTree templateSyntaxTree)
+            public Dictionary<ValueSyntax, ValueSemantic> Semantics { get; }
+
+            public bool TryBindValue(ValueAccessSyntax valueAccess, out ValueSemantic semantic)
             {
-                _cancellationToken.ThrowIfCancellationRequested();
-                _semanticScopes.Push(new TemplateValuesSemanticScope(this.TemplateValuesSemantic));
-            }
+                this.CancellationToken.ThrowIfCancellationRequested();
 
-            protected override void ExitRootNode(TemplateSyntaxTree templateSyntaxTree)
-            {
-                _cancellationToken.ThrowIfCancellationRequested();
-                _semanticScopes.Pop();
-            }
-
-            protected override void EnterForEachDirective(ForEachDirectiveSyntax forEachDirective)
-            {
-                _cancellationToken.ThrowIfCancellationRequested();
-                if (!this.TryBindValue(forEachDirective.Array, out var arraySemantic))
-                {
-                    _semanticScopes.Push(InvalidScope.Instance);
-                    return;
-                }
-
-                if (!arraySemantic.IsArray)
-                {
-                    // current: report invalid directive argument
-                    _semanticScopes.Push(InvalidScope.Instance);
-                    return;
-                }
-
-                if (forEachDirective.Iterator.ValueParts.Length != 1)
-                {
-                    // current: report invalid iterator (or maybe something more generic?)
-                    return;
-                }
-
-                var iteratorPartSyntax = forEachDirective.Iterator.ValueParts.Single();
-
-                if (iteratorPartSyntax.IsArray || arraySemantic.Type != iteratorPartSyntax.Type)
-                {
-                    // current: report invalid directive argument
-                    return;
-                }
-
-                var iteratorSemantic = new ValueSemantic(
-                    $"{SemanticConstants.ForeachPrefix}{iteratorPartSyntax.Identifier}",
-                    arraySemantic.TypeSymbol,
-                    false);
-
-                this.Semantics.Add(forEachDirective.Iterator, iteratorSemantic);
-
-                _semanticScopes.Push(new ForEachSemanticScope(iteratorSemantic, iteratorPartSyntax.Identifier));
-            }
-
-            protected override void ExitForEachDirective(ForEachDirectiveSyntax forEachDirective)
-            {
-                _cancellationToken.ThrowIfCancellationRequested();
-
-                _semanticScopes.Pop();
-            }
-
-            protected override void EnterReplaceDirective(ReplaceDirectiveSyntax replaceDirective)
-            {
-                _cancellationToken.ThrowIfCancellationRequested();
-
-                foreach (var replaceDirectiveValue in replaceDirective.Values)
-                {
-                    if (!this.TryBindValue(replaceDirectiveValue, out var semantic))
-                    {
-                        return;
-                    }
-
-                    if (semantic.Type != TemplateValueType.String || semantic.IsArray)
-                    {
-                        // current: report invalid directive argument
-                    }
-                }
-            }
-
-            protected override void EnterIfDirective(IfDirectiveSyntax ifDirective)
-            {
-                _cancellationToken.ThrowIfCancellationRequested();
-
-                if (!this.TryBindValue(ifDirective.Condition, out var semantic))
-                {
-                    return;
-                }
-
-                if (semantic.Type != TemplateValueType.Bool || semantic.IsArray)
-                {
-                    // current: report invalid directive argument
-                }
-            }
-
-            private bool TryBindValue(ValueSyntax value, out ValueSemantic semantic)
-            {
-                _cancellationToken.ThrowIfCancellationRequested();
-
-                if (!this.TryResolveScope(value.ValueParts.First(), out semantic))
+                if (!this.TryResolveScope(valueAccess.Values.First(), out semantic))
                 {
                     semantic = null;
                     return false;
                 }
 
-                foreach (var valuePart in value.ValueParts.Skip(1))
+                foreach (var valuePart in valueAccess.Values.Skip(1))
                 {
                     if (semantic.TryGetProperty(valuePart.Identifier, out var resolvedSemantic))
                     {
                         if (!resolvedSemantic.ValueMatches(valuePart))
                         {
-                            // current: report mismatch diagnostic
+                            this.DiagnosticHandler.Handle(
+                                new ValueTypeCollisionDiagnostic(valuePart, resolvedSemantic), valuePart.TextSpan);
                             semantic = null;
                             return false;
                         }
@@ -169,31 +86,34 @@ namespace Ourogen.Templates.Semantics
                         continue;
                     }
 
-                    if (!semantic.TryRegisterProperty(valuePart, out var registeredSemantic))
+                    if (!semantic.CanRegisterProperties)
                     {
-                        // current: report registration failure
+                        this.DiagnosticHandler.Handle(
+                            new InvalidPropertyAccessDiagnostic(valuePart, semantic), valuePart.TextSpan);
                         semantic = null;
                         return false;
                     }
 
+                    semantic.RegisterProperty(valuePart, out var registeredSemantic);
                     semantic = registeredSemantic;
                 }
 
-                this.Semantics.Add(value, semantic);
+                this.Semantics.Add(valueAccess.Value, semantic);
                 return true;
             }
 
-            private bool TryResolveScope(ValuePartSyntax valuePart, out ValueSemantic scopedSemantic)
+            private bool TryResolveScope(ValueSyntax value, out ValueSemantic scopedSemantic)
             {
-                _cancellationToken.ThrowIfCancellationRequested();
+                this.CancellationToken.ThrowIfCancellationRequested();
 
-                foreach (var scope in _semanticScopes)
+                foreach (var scope in this.SemanticScopes)
                 {
-                    if (scope.TryGet(valuePart.Identifier, out var matchedSemantic))
+                    if (scope.TryGet(value.Identifier, out var matchedSemantic))
                     {
-                        if (!matchedSemantic.ValueMatches(valuePart))
+                        if (!matchedSemantic.ValueMatches(value))
                         {
-                            //current: report mismatch here
+                            this.DiagnosticHandler.Handle(
+                                new ValueTypeCollisionDiagnostic(value, matchedSemantic), value.TextSpan);
                             scopedSemantic = null;
                             return false;
                         }
@@ -202,15 +122,127 @@ namespace Ourogen.Templates.Semantics
                         return true;
                     }
 
-                    if (scope.TryRegister(valuePart, out matchedSemantic))
+                    if (scope.CanRegisterProperties)
                     {
+                        scope.Register(value, out matchedSemantic);
                         scopedSemantic = matchedSemantic;
                         return true;
                     }
                 }
 
                 // current: create fatal error diagnostics for exceptional exceptions like this (rename exception type?)
-                throw new InvalidTemplateException($"Unable to resolve semantic scope for {valuePart.Identifier}");
+                throw new InvalidTemplateException($"Unable to resolve semantic scope for {value.Identifier}");
+            }
+        }
+
+        private static readonly Walker WalkerInstance = new Walker();
+
+        private class Walker : TemplateSyntaxWalker<SemanticBindingState>
+        {
+
+            protected override void EnterRootNode(TemplateSyntaxTree templateSyntaxTree, Context context)
+            {
+                context.State.CancellationToken.ThrowIfCancellationRequested();
+                context.State.SemanticScopes.Push(
+                    new TemplateValuesScope(context.State.TemplateValuesSemantic));
+            }
+
+            protected override void ExitRootNode(TemplateSyntaxTree templateSyntaxTree, Context context)
+            {
+                context.State.CancellationToken.ThrowIfCancellationRequested();
+                context.State.SemanticScopes.Pop();
+            }
+
+            protected override void EnterForEachDirective(ForEachDirectiveSyntax forEachDirective, Context context)
+            {
+                context.State.CancellationToken.ThrowIfCancellationRequested();
+
+                if (!forEachDirective.Array.Value.IsArray)
+                {
+                    context.State.DiagnosticHandler.Handle(
+                        new InvalidArgumentDiagnostic(forEachDirective.Array.Value, "Any[]"),
+                        forEachDirective.Array.TextSpan);
+                    context.State.InvalidScopes.Add(forEachDirective);
+                    return;
+                }
+
+                if (!context.State.TryBindValue(forEachDirective.Array, out var arraySemantic))
+                {
+                    context.State.InvalidScopes.Add(forEachDirective);
+                    return;
+                }
+
+
+                if (forEachDirective.Iterator.IsArray || arraySemantic.Type != forEachDirective.Iterator.Type)
+                {
+                    context.State.DiagnosticHandler.Handle(
+                        new InvalidArgumentDiagnostic(
+                            forEachDirective.Array.Value,
+                            arraySemantic.Type.ToDiagnosticTypeName()),
+                        forEachDirective.Array.TextSpan);
+                    return;
+                }
+
+                var iteratorSemantic = new ValueSemantic(
+                    $"{SemanticConstants.ForeachPrefix}{forEachDirective.Iterator.Identifier}",
+                    arraySemantic.TypeSymbol,
+                    false);
+
+                context.State.Semantics.Add(forEachDirective.Iterator, iteratorSemantic);
+
+                context.State.SemanticScopes.Push(
+                    new ForEachScope(iteratorSemantic, forEachDirective.Iterator.Identifier));
+            }
+
+            protected override void ExitForEachDirective(ForEachDirectiveSyntax forEachDirective, Context context)
+            {
+                context.State.CancellationToken.ThrowIfCancellationRequested();
+
+                if (!context.State.InvalidScopes.Contains(forEachDirective))
+                {
+                    context.State.SemanticScopes.Pop();
+                }
+            }
+
+            protected override void EnterReplaceDirective(ReplaceDirectiveSyntax replaceDirective, Context context)
+            {
+                context.State.CancellationToken.ThrowIfCancellationRequested();
+
+                foreach (var replacement in replaceDirective.Arguments)
+                {
+                    if (replacement.Replacement.Value.Type != TemplateType.String
+                        || replacement.Replacement.Value.IsArray)
+                    {
+                        context.State.DiagnosticHandler.Handle(
+                            new InvalidArgumentDiagnostic(
+                                replacement.Replacement.Value,
+                                TemplateType.String.ToDiagnosticTypeName()),
+                            replacement.Replacement.TextSpan);
+                        continue;
+                    }
+
+                    if (!context.State.TryBindValue(replacement.Replacement, out _))
+                    {
+                        return;
+                    }
+                }
+            }
+
+            protected override void EnterIfDirective(IfDirectiveSyntax ifDirective, Context context)
+            {
+                context.State.CancellationToken.ThrowIfCancellationRequested();
+
+                if (ifDirective.Condition.Value.Type != TemplateType.Bool
+                    || ifDirective.Condition.Value.IsArray)
+                {
+                    context.State.DiagnosticHandler.Handle(
+                        new InvalidArgumentDiagnostic(
+                            ifDirective.Condition.Value,
+                            TemplateType.Bool.ToDiagnosticTypeName()),
+                        ifDirective.Condition.TextSpan);
+                }
+
+                context.State.TryBindValue(ifDirective.Condition, out _);
             }
         }
     }

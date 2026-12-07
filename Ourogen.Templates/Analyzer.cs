@@ -1,10 +1,13 @@
 ﻿using System.Collections.Immutable;
+using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Ourogen.Templates.Diagnostics;
 using Ourogen.Templates.Diagnostics.Handlers;
 using Ourogen.Templates.Exceptions;
+using Ourogen.Templates.Semantics;
 using Ourogen.Templates.Syntax;
 
 namespace Ourogen.Templates
@@ -12,19 +15,19 @@ namespace Ourogen.Templates
     [DiagnosticAnalyzer(LanguageNames.CSharp)]
     public class Analyzer : DiagnosticAnalyzer
     {
-        public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => DiagnosticDescriptors.All;
+        public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => Descriptors.All;
 
         public override void Initialize(AnalysisContext context)
         {
             context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
             context.EnableConcurrentExecution();
             context.RegisterSyntaxTreeAction(AnalyzeSyntaxTree);
-            context.RegisterAdditionalFileAction(AnalyzeTemplate);
+            context.RegisterAdditionalFileAction(AnalyzeAdditionalFile);
         }
 
         private static void AnalyzeSyntaxTree(SyntaxTreeAnalysisContext context)
         {
-            if (!TemplateHelper.IsTemplate(context.Tree))
+            if (!TemplateFileHelper.IsTemplate(context.Tree))
             {
                 return;
             }
@@ -33,24 +36,17 @@ namespace Ourogen.Templates
             {
                 return;
             }
-            
-            try
-            {
 
-                var diagnosticHandler = new AnalyzerSyntaxTreeDiagnosticHandler(
-                    context.Tree,
-                    context.ReportDiagnostic);
-                // current: output to shared function between compile/additional file or even between analyzer/generator
-                var syntaxTree = TemplateSyntaxTreeBuilder.Build(root, diagnosticHandler, context.CancellationToken);
-            }
-            catch (InvalidTemplateException)
-            {
-            }
+            var diagnosticHandler = new AnalyzerSyntaxTreeDiagnosticHandler(
+                context.Tree,
+                context.ReportDiagnostic);
+            
+            AnalyzeTemplate(root, diagnosticHandler, context.CancellationToken);
         }
 
-        private static void AnalyzeTemplate(AdditionalFileAnalysisContext context)
+        private static void AnalyzeAdditionalFile(AdditionalFileAnalysisContext context)
         {
-            if (!TemplateHelper.IsTemplate(context.AdditionalFile))
+            if (!TemplateFileHelper.IsTemplate(context.AdditionalFile))
             {
                 return;
             }
@@ -69,21 +65,30 @@ namespace Ourogen.Templates
                 return;
             }
 
+            var diagnosticHandler = new AnalyzerAdditionalFileDiagnosticHandler(
+                context.AdditionalFile.Path,
+                sourceText,
+                context.ReportDiagnostic);
+            
+            AnalyzeTemplate(root, diagnosticHandler, context.CancellationToken);
+        }
+
+        private static void AnalyzeTemplate(
+            SyntaxNode root,
+            IDiagnosticHandler diagnosticHandler,
+            CancellationToken cancellationToken)
+        {
+
             if (!RootValidator.RegionsAreValid(root))
             {
                 return;
             }
             
-            
             try
             {
-
-                var diagnosticHandler = new AnalyzerAdditionalFileDiagnosticHandler(
-                    context.AdditionalFile.Path,
-                    sourceText,
-                    context.ReportDiagnostic);
-                // current: output to shared function between compile/additional file or even between analyzer/generator
-                var syntaxTree = TemplateSyntaxTreeBuilder.Build(root, diagnosticHandler, context.CancellationToken);
+                var syntaxTree = TemplateSyntaxTreeBuilder.Build(root, diagnosticHandler, cancellationToken);
+                var semantics = TemplateSemanticBinder.Bind(syntaxTree, diagnosticHandler, cancellationToken);
+                ReplacementHighlighter.HighlightReplacements(syntaxTree, semantics, diagnosticHandler);
             }
             catch (InvalidTemplateException)
             {

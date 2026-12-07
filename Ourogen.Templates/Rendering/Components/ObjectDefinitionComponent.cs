@@ -7,14 +7,14 @@ namespace Ourogen.Templates.Rendering.Components
 {
     internal class ObjectDefinitionComponent : ITemplateComponent
     {
-        public static ObjectDefinitionComponent CreateFromValue(ExtensibleValueTypeSymbol valueType)
+        public static ObjectDefinitionComponent CreateFromValue(ExtensibleObjectTemplateTypeSymbol objectSymbol)
         {
             return new ObjectDefinitionComponent(
-                typeName: valueType.ToCSharpTypeName(),
-                properties: valueType.Properties.Values.Select(ObjectPropertySubcomponent.Create).ToImmutableArray(),
-                childObjects: valueType.Properties
+                typeName: objectSymbol.ToCSharpTypeName(),
+                properties: objectSymbol.Properties.Values.Select(ObjectPropertySubcomponent.Create).ToImmutableArray(),
+                childObjects: objectSymbol.Properties
                     .Select(x => x.Value.TypeSymbol)
-                    .OfType<ExtensibleValueTypeSymbol>()
+                    .OfType<ExtensibleObjectTemplateTypeSymbol>()
                     .Select(CreateFromValue)
                     .ToImmutableArray()
             );

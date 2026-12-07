@@ -6,7 +6,7 @@
 
         public const string TemplateValuesName = "TemplateValues";
 
-        public const TemplateValueType TemplateValuesValueType = TemplateValueType.Object;
+        public const TemplateType TemplateValuesValueType = TemplateType.Object;
 
         public const string ForeachPrefix = "__fe_";
     }

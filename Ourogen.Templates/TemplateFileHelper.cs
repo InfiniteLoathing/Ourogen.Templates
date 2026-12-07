@@ -1,13 +1,11 @@
 ﻿using System;
-using System.IO;
 using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
 namespace Ourogen.Templates
 {
-    // current: rename this
-    internal static class TemplateHelper
+    internal static class TemplateFileHelper
     {
         private const string FileExtension = ".ogt.cs";
         

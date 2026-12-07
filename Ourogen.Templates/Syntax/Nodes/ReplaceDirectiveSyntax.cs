@@ -7,11 +7,12 @@ namespace Ourogen.Templates.Syntax.Nodes
     {
         public override DirectiveKind DirectiveKind => DirectiveKind.Replace;
 
-        public ReplaceDirectiveSyntax(ImmutableArray<ValueSyntax> values, TextSpan textSpan) : base(textSpan)
+        public ReplaceDirectiveSyntax(ImmutableArray<ReplacementArgumentSyntax> arguments, TextSpan textSpan)
+            : base(textSpan)
         {
-            this.Values = values;
+            this.Arguments = arguments;
         }
 
-        public ImmutableArray<ValueSyntax> Values { get; }
+        public ImmutableArray<ReplacementArgumentSyntax> Arguments { get; }
     }
 }

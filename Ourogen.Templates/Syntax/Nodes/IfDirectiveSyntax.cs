@@ -6,7 +6,7 @@ namespace Ourogen.Templates.Syntax.Nodes
     {
         public override DirectiveKind DirectiveKind => DirectiveKind.If;
 
-        public IfDirectiveSyntax(bool inverted, ValueSyntax condition, TextSpan textSpan) : base(textSpan)
+        public IfDirectiveSyntax(bool inverted, ValueAccessSyntax condition, TextSpan textSpan) : base(textSpan)
         {
             this.Inverted = inverted;
             this.Condition = condition;
@@ -14,6 +14,6 @@ namespace Ourogen.Templates.Syntax.Nodes
         
         public bool Inverted { get; }
 
-        public ValueSyntax Condition { get; }
+        public ValueAccessSyntax Condition { get; }
     }
 }

@@ -7,7 +7,7 @@ namespace Ourogen.Templates.Semantics
     internal class TemplateSemantics
     {
         public TemplateSemantics(
-            ExtensibleValueTypeSymbol templateValuesSymbol,
+            ExtensibleObjectTemplateTypeSymbol templateValuesSymbol,
             ValueSemantic templateValuesSemantic,
             Dictionary<ValueSyntax, ValueSemantic> valueSemantics)
         {
@@ -16,7 +16,7 @@ namespace Ourogen.Templates.Semantics
             this.ValueSemantics = valueSemantics;
         }
 
-        public ExtensibleValueTypeSymbol TemplateValuesSymbol { get; }
+        public ExtensibleObjectTemplateTypeSymbol TemplateValuesSymbol { get; }
 
         public ValueSemantic TemplateValuesSemantic { get; }
 

@@ -2,6 +2,7 @@
 using System.IO;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Diagnostics;
 using Ourogen.Templates.Diagnostics;
 using Ourogen.Templates.Diagnostics.Handlers;
 using Ourogen.Templates.Exceptions;
@@ -18,16 +19,29 @@ namespace Ourogen.Templates
     {
         public void Initialize(IncrementalGeneratorInitializationContext context)
         {
-            var syntaxTreeTemplates = context.SyntaxProvider
-                .CreateSyntaxProvider(TemplateHelper.IsTemplate, (x, _) => x.Node);
-            var additionalTextTemplates = context.AdditionalTextsProvider.Where(TemplateHelper.IsTemplate);
+            var syntaxTreeStrings = context.SyntaxProvider
+                .CreateSyntaxProvider(
+                    TemplateFileHelper.IsTemplate,
+                    (x, c) => (FilePath: x.Node.SyntaxTree.FilePath, Text: x.Node.ToFullString()));
+            
+            var additionalTextStrings = context.AdditionalTextsProvider
+                .Where(TemplateFileHelper.IsTemplate)
+                .Select((x, c) => (FilePath: x.Path, Text: x.GetText()?.ToString()))
+                .Where(x => x.Text != null);
 
-            context.RegisterSourceOutput(additionalTextTemplates, WriteTemplate);
-            context.RegisterSourceOutput(syntaxTreeTemplates, WriteTemplate);
+            context.RegisterSourceOutput(additionalTextStrings, WriteTemplate);
+            context.RegisterSourceOutput(syntaxTreeStrings, WriteTemplate);
         }
 
-        private static void WriteTemplate(SourceProductionContext context, SyntaxNode root)
+        private static void WriteTemplate(SourceProductionContext context, (string FilePath, string Text) templateData)
         {
+            if (!CSharpSyntaxTree
+                    .ParseText(templateData.Text, cancellationToken: context.CancellationToken)
+                    .TryGetRoot(out var root))
+            {
+                return;
+            }
+
             if (!RootValidator.RegionsAreValid(root))
             {
                 return;
@@ -35,37 +49,36 @@ namespace Ourogen.Templates
 
             try
             {
-                // current: output to shared function between compile/additional file or even between analyzer/generator
                 var diagnosticHandler = new GeneratorDiagnosticHandler();
                 var syntaxTree = TemplateSyntaxTreeBuilder.Build(root, diagnosticHandler, context.CancellationToken);
                 var semantics = TemplateSemanticBinder.Bind(syntaxTree, diagnosticHandler, context.CancellationToken);
 
-                var fileName = Path.GetFileName(root.SyntaxTree.FilePath);
-                // current: filter out invalid characters
-                var rendererName = TemplateHelper.GetFileNameWithoutExtension(fileName) + "Renderer";
+                var fileName = Path.GetFileName(templateData.FilePath);
+                var rendererName = TemplateFileHelper.GetFileNameWithoutExtension(fileName) + "Renderer";
                 var objectComponent = ObjectDefinitionComponent.CreateFromValue(semantics.TemplateValuesSymbol);
-
-                var templateValuesRender = TemplateComponentRenderer.Render(
-                    RenderingConstants.TemplatingNamespace,
-                    rendererName,
-                    objectComponent);
                 
-                context.AddSource($"{fileName} (Values).g.cs", templateValuesRender);
+                if (semantics.TemplateValuesSymbol.Properties.Count > 0)
+                {
+                    var templateValuesRender = TemplateComponentRenderer.Render(
+                        RenderingConstants.TemplatingNamespace,
+                        rendererName,
+                        objectComponent);
+                    
+                    context.AddSource($"{fileName} (Values).g.cs", templateValuesRender);
+                }
 
                 if (diagnosticHandler.SkipTextProcessing)
                 {
-
                     var methodStubRender = TemplateComponentRenderer.Render(
                         RenderingConstants.TemplatingNamespace,
                         rendererName,
                         RenderMethodStubComponent.Instance);
-                
+
                     context.AddSource($"{fileName} (Render).g.cs", methodStubRender);
                 }
                 else
                 {
                     var methodComponent = new RenderMethodComponent(syntaxTree, semantics);
-
                     var methodRender = TemplateComponentRenderer.Render(
                         RenderingConstants.TemplatingNamespace,
                         rendererName,
@@ -73,42 +86,6 @@ namespace Ourogen.Templates
                 
                     context.AddSource($"{fileName} (Render).g.cs", methodRender);
                 }
-                
-                
-            }
-            catch (InvalidTemplateException)
-            {
-            }
-        }
-
-        private static void WriteTemplate(SourceProductionContext context, AdditionalText template)
-        {
-            var sourceText = template.GetText(context.CancellationToken);
-
-            if (sourceText is null)
-            {
-                return;
-            }
-
-            if (!CSharpSyntaxTree
-                .ParseText(sourceText, cancellationToken: context.CancellationToken)
-                .TryGetRoot(out var root))
-            {
-                return;
-            }
-
-            if (!RootValidator.RegionsAreValid(root))
-            {
-                return;
-            }
-            
-            try
-            {
-                // current: output to shared function between compile/additional file or even between analyzer/generator
-                var diagnosticHandler = new GeneratorDiagnosticHandler();
-
-                var syntaxTree = TemplateSyntaxTreeBuilder.Build(root, diagnosticHandler, context.CancellationToken);
-                var semantics = TemplateSemanticBinder.Bind(syntaxTree, diagnosticHandler, context.CancellationToken);
             }
             catch (InvalidTemplateException)
             {

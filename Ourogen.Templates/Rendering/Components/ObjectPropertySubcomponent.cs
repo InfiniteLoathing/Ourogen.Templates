@@ -4,7 +4,7 @@ namespace Ourogen.Templates.Rendering.Components
 {
     internal class ObjectPropertySubcomponent
     {
-        public static ObjectPropertySubcomponent Create(ValuePropertySymbol propertySymbol)
+        public static ObjectPropertySubcomponent Create(TemplatePropertySymbol propertySymbol)
         {
             return new ObjectPropertySubcomponent(
                 propertySymbol.IsArray

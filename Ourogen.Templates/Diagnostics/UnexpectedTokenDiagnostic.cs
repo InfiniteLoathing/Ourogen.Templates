@@ -15,7 +15,7 @@ namespace Ourogen.Templates.Diagnostics
 
         public Diagnostic CreateDiagnostic(Location location, IEnumerable<Location> additionalLocations = null) =>
             Diagnostic.Create(
-                descriptor: DiagnosticDescriptors.UnexpectedToken,
+                descriptor: Descriptors.UnexpectedToken,
                 location: location,
                 additionalLocations: additionalLocations,
                 messageArgs: TokenDisplayNames.Get(_kind));

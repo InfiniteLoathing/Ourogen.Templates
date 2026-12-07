@@ -13,7 +13,7 @@ namespace Ourogen.Templates.Replacements
         private readonly Dictionary<string, string> _matches = new Dictionary<string, string>();
         private bool _matchesNeedRecalculation;
         private Regex _expression;
-        
+
         public void PushDelimiters(ImmutableArray<Replacement> newDelimiters)
         {
             _delimiterHierarchy.Push(newDelimiters);
@@ -28,7 +28,7 @@ namespace Ourogen.Templates.Replacements
             _matchesNeedRecalculation = true;
         }
 
-        public IEnumerable<ReplacementMatch> Match(string @string)
+        public IEnumerable<ReplacementMatch> Match(string @string, int offset = 0)
         {
             if (_delimiterHierarchy.Count == 0)
             {
@@ -55,7 +55,8 @@ namespace Ourogen.Templates.Replacements
 
             foreach (Match match in matches)
             {
-                yield return new ReplacementMatch(new TextSpan(match.Index, match.Length), _matches[match.Value]);
+                yield return new ReplacementMatch(
+                    new TextSpan(match.Index + offset, match.Length), _matches[match.Value]);
             }
         }
 

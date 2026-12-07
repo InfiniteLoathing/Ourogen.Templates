@@ -77,51 +77,77 @@ namespace Ourogen.Templates.Syntax
             {
                 var span = TextSpan.FromBounds(start, _lexer.Previous.TextSpan.End);
                 _diagnosticHandler.Handle(new ExpectedArgumentsDiagnostic(Keywords.Replace), span);
-                return new ReplaceDirectiveSyntax(ImmutableArray<ValueSyntax>.Empty, span);
+                return new ReplaceDirectiveSyntax(ImmutableArray<ReplacementArgumentSyntax>.Empty, span);
             }
             
-            var builder = ImmutableArray.CreateBuilder<ValueSyntax>();
+            var builder = ImmutableArray.CreateBuilder<ReplacementArgumentSyntax>();
 
-            if (this.TryParseValue(out var first))
+            do
             {
-                builder.Add(first);
-            }
-            else
-            {
-                _lexer.Next();
-            }
-
-            while (_lexer.Current.Kind != TokenKind.End)
-            {
-                if (!this.Expect(TokenKind.Comma, out _))
+                if (this.TryParseReplacementArgumentSyntax(out var replacement))
                 {
-                    _lexer.Next();
-                    continue;
-                }
-
-                if (this.TryParseValue(out var additional))
-                {
-                    builder.Add(additional);
+                    builder.Add(replacement);
                 }
                 else
                 {
                     _lexer.Next();
                 }
-            }
+            } while (this.Accept(TokenKind.Comma, out _));
+
+            this.Accept(TokenKind.QuotedString, out var replacementText);
 
             return new ReplaceDirectiveSyntax(
                 builder.ToImmutable(),
                 TextSpan.FromBounds(start, _lexer.Previous.TextSpan.End));
         }
 
+        private bool TryParseReplacementArgumentSyntax(out ReplacementArgumentSyntax replacementArgument)
+        {
+            var start = _lexer.Current.TextSpan.Start;
+            if (!this.TryParseValueAccess(out var valueAccess))
+            {
+                replacementArgument = null;
+                return false;
+            }
+
+            if (!this.Accept(TokenKind.Colon, out _))
+            {
+                replacementArgument = new ReplacementArgumentSyntax(
+                    valueAccess,
+                    null,
+                    valueAccess.TextSpan);
+                return true;
+            }
+
+            if (!this.TryParseReplacementText(out var replacementText))
+            {
+                replacementArgument = null;
+                return false;
+            }
+            
+            replacementArgument = new ReplacementArgumentSyntax(
+                valueAccess,
+                replacementText,
+                valueAccess.TextSpan);
+            return true;
+        }
+
         private ForEachDirectiveSyntax ParseForEach(int start)
         {
             this.TryParseValue(out var iterator);
+            
+            ReplacementTextSyntax replacementText = null;
+            if (iterator.Type == TemplateType.String && this.Accept(TokenKind.Colon, out _))
+            {
+                this.TryParseReplacementText(out replacementText);
+            }
+            
             this.Expect(TokenKind.In, out _);
-            this.TryParseValue(out var array);
+            this.TryParseValueAccess(out var array);
             this.Expect(TokenKind.End, out _);
             return new ForEachDirectiveSyntax(
                 iterator,
+                replacementText,
                 array,
                 TextSpan.FromBounds(start, _lexer.Previous.TextSpan.End));
         }
@@ -129,7 +155,7 @@ namespace Ourogen.Templates.Syntax
         private IfDirectiveSyntax ParseIf(int start)
         {
             var inverted = this.Accept(TokenKind.Not, out _);
-            this.TryParseValue(out var condition);
+            this.TryParseValueAccess(out var condition);
             this.Expect(TokenKind.End, out _);
             return new IfDirectiveSyntax(
                 inverted,
@@ -168,89 +194,78 @@ namespace Ourogen.Templates.Syntax
             return false;
         }
 
-        private bool TryParseValue(out ValueSyntax value)
+        private bool TryParseValueAccess(out ValueAccessSyntax valueAccess)
         {
-            if (!this.TryParseValuePart(out var firstPart))
+            if (!this.TryParseValue(out var firstPart))
             {
-                value = null;
+                valueAccess = null;
                 return false;
             }
 
-            var valueBuilder = ImmutableArray.CreateBuilder<ValuePartSyntax>();
+            var valueBuilder = ImmutableArray.CreateBuilder<ValueSyntax>();
             valueBuilder.Add(firstPart);
 
             while (this.Accept(TokenKind.Dot, out _))
             {
-                if (!this.TryParseValuePart(out var currentPart))
+                if (!this.TryParseValue(out var currentPart))
                 {
-                    value = null;
+                    valueAccess = null;
                     return false;
                 }
 
                 valueBuilder.Add(currentPart);
             }
-
-            QuotedStringSyntax replacement = null;
-            if (this.Accept(TokenKind.Colon, out _))
-            {
-                if (!this.TryParseQuotedString(out replacement))
-                {
-                    value = null;
-                    return false;
-                }
-            }
             
-            value = new ValueSyntax(
+            valueAccess = new ValueAccessSyntax(
                 valueBuilder.DrainToImmutable(),
-                replacement,
                 TextSpan.FromBounds(firstPart.TextSpan.Start, _lexer.Previous.TextSpan.End));
             return true;
         }
 
-        private bool TryParseValuePart(out ValuePartSyntax valuePart)
+        private bool TryParseValue(out ValueSyntax value)
         {
             var start = _lexer.Current.TextSpan.Start;
             var valueType = this.GetValueType();
             if (!this.Expect(TokenKind.String, out var identifierToken))
             {
-                valuePart = null;
+                value = null;
                 return false;
             }
             var identifier = identifierToken.CharSpan.ToString();
             var isArray = this.Accept(TokenKind.Brackets, out _);
             var textSpan = TextSpan.FromBounds(start, _lexer.Current.TextSpan.Start);
-            valuePart = new ValuePartSyntax(valueType, identifier, isArray, textSpan);
+            value = new ValueSyntax(valueType, identifier, isArray, textSpan);
             return true;
         }
 
-        private bool TryParseQuotedString(out QuotedStringSyntax quotedString)
+        private bool TryParseReplacementText(out ReplacementTextSyntax replacementText)
         {
             if (!this.Expect(TokenKind.QuotedString, out var quotedStringToken))
             {
-                quotedString = null;
+                replacementText = null;
                 return false;
             }
             
             var quoteStringValue = 
                 EscapeRegex.Replace(quotedStringToken.Slice(1, quotedStringToken.CharSpan.Length - 2).ToString(), "$1");
 
-            quotedString = new QuotedStringSyntax(quoteStringValue, quotedStringToken.TextSpan);
+            replacementText = new ReplacementTextSyntax(quoteStringValue, quotedStringToken.TextSpan);
             return true;
         }
 
-        private TemplateValueType GetValueType()
+        private TemplateType GetValueType()
         {
             if (this.Accept(TokenKind.Pound, out _))
             {
-                return TemplateValueType.Object;
+                return TemplateType.Object;
             }
 
             if (this.Accept(TokenKind.QuestionMark, out _))
             {
-                return TemplateValueType.Bool;
+                return TemplateType.Bool;
             }
 
-            return TemplateValueType.String;
+            return TemplateType.String;
         }
     }
 }

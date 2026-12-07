@@ -1,12 +1,11 @@
-﻿using System;
-using Ourogen.Templates.Semantics.Symbols;
+﻿using Ourogen.Templates.Semantics.Symbols;
 using Ourogen.Templates.Syntax.Nodes;
 
 namespace Ourogen.Templates.Semantics
 {
-    internal class ValueSemantic : ITemplateValue
+    internal class ValueSemantic : IHasTemplateValueType
     {
-        public ValueSemantic(string access, ValueTypeSymbol typeSymbol, bool isArray)
+        public ValueSemantic(string access, ITemplateTypeSymbol typeSymbol, bool isArray)
         {
             this.Access = access;
             this.TypeSymbol = typeSymbol;
@@ -15,9 +14,9 @@ namespace Ourogen.Templates.Semantics
 
         public string Access { get; }
         
-        public ValueTypeSymbol TypeSymbol { get; }
+        public ITemplateTypeSymbol TypeSymbol { get; }
 
-        public TemplateValueType Type => this.TypeSymbol.Type;
+        public TemplateType Type => this.TypeSymbol.Type;
         
         public bool IsArray { get; }
 
@@ -37,19 +36,16 @@ namespace Ourogen.Templates.Semantics
             return true;
         }
 
-        public bool TryRegisterProperty(ValuePartSyntax syntax, out ValueSemantic semantic)
+        public bool CanRegisterProperties => this.TypeSymbol.CanRegisterProperties;
+
+        public void RegisterProperty(ValueSyntax syntax, out ValueSemantic semantic)
         {
-            if (!this.TypeSymbol.TryRegisterProperty(syntax, out var propertySymbol))
-            {
-                semantic = null;
-                return false;
-            }
+            this.TypeSymbol.RegisterProperty(syntax, out var propertySymbol);
 
             semantic = new ValueSemantic(
                 access: $"{this.Access}.{syntax.Identifier}",
                 typeSymbol: propertySymbol.TypeSymbol,
                 isArray: propertySymbol.IsArray);
-            return true;
         }
     }
 }

@@ -30,143 +30,114 @@ namespace Ourogen.Templates.Rendering.Components
             writer.WriteLine("{");
             writer.Indent++;
             writer.WriteLine($"var {RenderingConstants.StringBuilder} = new System.Text.StringBuilder();");
-            new Walker(writer, _semantics).Walk(_syntaxTree);
+            var context = new RenderMethodState(writer, _semantics);
+            WalkerInstance.Walk(_syntaxTree, context);
             writer.WriteLine($"return {RenderingConstants.StringBuilder}.ToString();");
             writer.Indent--;
             writer.WriteLine("}");
         }
 
-        private class Walker : TemplateSyntaxWalker
+        private class RenderMethodState
         {
-            private readonly IndentedTextWriter _writer;
-            private readonly TemplateSemantics _semantics;
-
-            private int _removeNesting = 0;
-            private readonly ReplacementMatcher _replacementMatcher = new ReplacementMatcher();
-
-            public Walker(IndentedTextWriter writer, TemplateSemantics semantics)
+            public RenderMethodState(IndentedTextWriter writer, TemplateSemantics semantics)
             {
-                _writer = writer;
-                _semantics = semantics;
+                this.Writer = writer;
+                this.Semantics = semantics;
             }
 
-            protected override void EnterRemoveDirective(RemoveDirectiveSyntax removeDirective)
+            public IndentedTextWriter Writer { get; }
+
+            public TemplateSemantics Semantics { get; }
+
+            public ReplacementMatcher ReplacementMatcher { get; } = new ReplacementMatcher();
+
+            public void RenderText(string text) =>
+                this.Writer.WriteLine(
+                    $"{RenderingConstants.StringBuilder}.Append({SymbolDisplay.FormatLiteral(text, true)});");
+
+            public void RenderReplacement(string propertyName) =>
+                this.Writer.WriteLine(
+                    $"{RenderingConstants.StringBuilder}.Append({propertyName});");
+        }
+
+        private static readonly Walker WalkerInstance = new Walker();
+
+        // Shares logic with ReplacementHighlighter.Walker, remember to update both when changing
+        private class Walker : TemplateSyntaxWalker<RenderMethodState>
+        {
+
+            protected override void EnterRemoveDirective(RemoveDirectiveSyntax removeDirective, Context context)
             {
-                _removeNesting++;
+                context.SkipChildren(removeDirective);
             }
 
-            protected override void ExitRemoveDirective(RemoveDirectiveSyntax removeDirective)
+            protected override void EnterReplaceDirective(ReplaceDirectiveSyntax replaceDirective, Context context)
             {
-                _removeNesting--;
+                var delimiterValues = replaceDirective.Arguments
+                    .Select(x => new Replacement(x, context.State.Semantics.ValueSemantics[x.Replacement.Value].Access))
+                    .ToImmutableArray();
+
+                context.State.ReplacementMatcher.PushDelimiters(delimiterValues);
             }
 
-            protected override void EnterReplaceDirective(ReplaceDirectiveSyntax replaceDirective)
+            protected override void ExitReplaceDirective(ReplaceDirectiveSyntax replaceDirective, Context context)
             {
-                if (!this.ShouldRenderNode())
+                context.State.ReplacementMatcher.PopDelimiters();
+            }
+
+            protected override void EnterForEachDirective(ForEachDirectiveSyntax forEachDirective, Context context)
+            {
+                var iteratorSemantic = context.State.Semantics.ValueSemantics[forEachDirective.Iterator].Access;
+                var arraySemantic = context.State.Semantics.ValueSemantics[forEachDirective.Array.Value].Access;
+
+                if (forEachDirective.Iterator.Type == TemplateType.String)
                 {
-                    return;
+                    var replaceValue = new Replacement(forEachDirective, iteratorSemantic);
+                    context.State.ReplacementMatcher.PushDelimiters(ImmutableArray.Create(replaceValue));
                 }
 
-                var delimiterValues = replaceDirective.Values.Select(x =>
-                    new Replacement(ReplacementHelper.GetReplacementText(x),
-                        _semantics.ValueSemantics[x].Access)).ToImmutableArray();
-
-                _replacementMatcher.PushDelimiters(delimiterValues);
+                context.State.Writer.WriteLine($"foreach(var {iteratorSemantic} in {arraySemantic})");
+                context.State.Writer.WriteLine("{");
+                context.State.Writer.Indent++;
             }
 
-            protected override void ExitReplaceDirective(ReplaceDirectiveSyntax replaceDirective)
+            protected override void ExitForEachDirective(ForEachDirectiveSyntax forEachDirective, Context context)
             {
-                if (!this.ShouldRenderNode())
+                if (forEachDirective.Iterator.Type == TemplateType.String)
                 {
-                    return;
+                    context.State.ReplacementMatcher.PopDelimiters();
                 }
 
-                _replacementMatcher.PopDelimiters();
+                context.State.Writer.Indent--;
+                context.State.Writer.WriteLine("}");
             }
 
-            protected override void EnterForEachDirective(ForEachDirectiveSyntax forEachDirective)
+            protected override void EnterIfDirective(IfDirectiveSyntax ifDirective, Context context)
             {
-                if (!this.ShouldRenderNode())
-                {
-                    return;
-                }
-
-                var iteratorProperty = _semantics.ValueSemantics[forEachDirective.Iterator].Access;
-                var arrayProperty = _semantics.ValueSemantics[forEachDirective.Array].Access;
-
-                if (forEachDirective.Iterator.Type == TemplateValueType.String)
-                {
-                    var replaceValue =
-                        new Replacement(ReplacementHelper.GetReplacementText(forEachDirective.Iterator),
-                            iteratorProperty);
-                    _replacementMatcher.PushDelimiters(ImmutableArray.Create(replaceValue));
-                }
-
-                _writer.WriteLine($"foreach(var {iteratorProperty} in {arrayProperty})");
-                _writer.WriteLine("{");
-                _writer.Indent++;
+                var conditionProperty =  context.State.Semantics.ValueSemantics[ifDirective.Condition.Value].Access;
+                context.State.Writer.WriteLine(ifDirective.Inverted ? $"if (!{conditionProperty})" : $"if ({conditionProperty})");
+                context.State.Writer.WriteLine("{");
+                context.State.Writer.Indent++;
             }
 
-            protected override void ExitForEachDirective(ForEachDirectiveSyntax forEachDirective)
+            protected override void ExitIfDirective(IfDirectiveSyntax ifDirective, Context context)
             {
-                if (!this.ShouldRenderNode())
-                {
-                    return;
-                }
-
-                _writer.Indent--;
-                _writer.WriteLine("}");
+                context.State.Writer.Indent--;
+                context.State.Writer.WriteLine("}");
             }
 
-            protected override void EnterIfDirective(IfDirectiveSyntax ifDirective)
+            protected override void VisitTextDirective(TextSyntax text, Context context)
             {
-                var conditionProperty = _semantics.ValueSemantics[ifDirective.Condition].Access;
-                _writer.WriteLine(ifDirective.Inverted ? $"if (!{conditionProperty})" : $"if ({conditionProperty})");
-                _writer.WriteLine("{");
-                _writer.Indent++;
-            }
-
-            protected override void ExitIfDirective(IfDirectiveSyntax ifDirective)
-            {
-                if (!this.ShouldRenderNode())
-                {
-                    return;
-                }
-
-                _writer.Indent--;
-                _writer.WriteLine("}");
-            }
-
-            protected override void VisitTextDirective(TextSyntax text)
-            {
-                if (!this.ShouldRenderNode())
-                {
-                    return;
-                }
-
                 var index = 0;
 
-                foreach (var match in _replacementMatcher.Match(text.Text))
+                foreach (var match in context.State.ReplacementMatcher.Match(text.Text))
                 {
-                    this.RenderText(text.Text.Substring(index, match.TextSpan.Start - index));
-                    this.RenderReplacement(match.Access);
+                    context.State.RenderText(text.Text.Substring(index, match.TextSpan.Start - index));
+                    context.State.RenderReplacement(match.Access);
                     index = match.TextSpan.End;
                 }
 
-                this.RenderText(text.Text.Substring(index, text.Text.Length - index));
-            }
-
-            private void RenderText(string text) =>
-                _writer.WriteLine(
-                    $"{RenderingConstants.StringBuilder}.Append({SymbolDisplay.FormatLiteral(text, true)});");
-
-            private void RenderReplacement(string propertyName) =>
-                _writer.WriteLine(
-                    $"{RenderingConstants.StringBuilder}.Append({propertyName});");
-
-            private bool ShouldRenderNode()
-            {
-                return _removeNesting == 0;
+                context.State.RenderText(text.Text.Substring(index, text.Text.Length - index));
             }
         }
     }
